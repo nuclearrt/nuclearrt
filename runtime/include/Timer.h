@@ -144,7 +144,9 @@ public:
     bool CheckEvent(int evtID, int checkTime, TimerEventType type) {
         // Check if event exists, if it does not, add it
         auto it = std::find_if(events.begin(), events.end(), 
-            [evtID](const TimerEvent& evt) { return evt.id == evtID; });
+            [evtID, checkTime, type](const TimerEvent& evt) {
+                return evt.id == evtID && evt.checkTime == checkTime && evt.type == type;
+            });
 
         if (it == events.end()) {
             events.emplace_back(evtID, checkTime, type);
