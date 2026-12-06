@@ -134,6 +134,35 @@ void SDL3InputBackend::ShowMouseCursor()
 	SDL_ShowCursor();
 }
 
+void SDL3InputBackend::AddGamepad(int joystickID)
+{
+	SDL_Gamepad* pad = SDL_OpenGamepad(joystickID);
+	if (!pad) return;
+
+	// try to use the controller's player index, otherwise the first free slot
+	int slot = SDL_GetGamepadPlayerIndex(pad);
+	if (slot < 0 || (slot < (int)gamepads.size() && gamepads[slot] != nullptr))
+	{
+		slot = 0;
+		while (slot < (int)gamepads.size() && gamepads[slot] != nullptr) slot++;
+	}
+	if (slot >= (int)gamepads.size()) gamepads.resize(slot + 1, nullptr);
+	gamepads[slot] = pad;
+}
+
+void SDL3InputBackend::RemoveGamepad(int joystickID)
+{
+	for (SDL_Gamepad*& pad : gamepads)
+	{
+		if (pad && SDL_GetGamepadID(pad) == joystickID)
+		{
+			SDL_CloseGamepad(pad);
+			pad = nullptr;
+			return;
+		}
+	}
+}
+
 bool SDL3InputBackend::IsGamepadConnected(int index)
 {
 	return index >= 0 && index < gamepads.size() && gamepads.at(index) != nullptr;

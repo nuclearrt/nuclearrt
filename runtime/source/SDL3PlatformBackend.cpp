@@ -61,11 +61,10 @@ bool SDL3PlatformBackend::ShouldQuit()
 			case SDL_EVENT_QUIT:
 				return true;
 			case SDL_EVENT_GAMEPAD_ADDED:
-				backend->GetInput()->gamepads.push_back(SDL_OpenGamepad(event.gdevice.which));
+				backend->GetInput()->AddGamepad(event.gdevice.which);
 				break;
 			case SDL_EVENT_GAMEPAD_REMOVED:
-				SDL_CloseGamepad(backend->GetInput()->gamepads.back());
-				backend->GetInput()->gamepads.pop_back();
+				backend->GetInput()->RemoveGamepad(event.gdevice.which);
 				break;
 		}
 	}
