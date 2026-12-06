@@ -28,8 +28,8 @@ public class SetMovementDirectionAction : ActionBase
 				result.AppendLine($"    (({ExpressionConverter.GetObjectClassName(eventBase.ObjectInfo, eventBase.ObjectType)}*)instance)->animations.SetCurrentDirection(({direction}));");
 		}
 
-		// TODO: verify this works with both int and expression parameters
-		result.AppendLine($"    (({ExpressionConverter.GetObjectClassName(eventBase.ObjectInfo, eventBase.ObjectType)}*)instance)->movements.GetCurrentMovement()->SetMovementDirection(({direction}));");
+		string setter = eventBase.Items[0].Loader is IntParam ? "SetMovementDirection" : "SetMovementDirectionValue";
+		result.AppendLine($"    (({ExpressionConverter.GetObjectClassName(eventBase.ObjectInfo, eventBase.ObjectType)}*)instance)->movements.GetCurrentMovement()->{setter}(({direction}));");
 		result.AppendLine("}");
 
 		return result.ToString();

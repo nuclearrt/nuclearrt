@@ -46,6 +46,10 @@ public:
 		movementDirection = directions[Application::Instance().RandomRange(0, static_cast<short>(directions.size() - 1)).GetIntValue()];
 	}
 
+	virtual void SetMovementDirectionValue(int direction) {
+		movementDirection = direction & 31;
+	}
+
 	bool IsDirectionValid(int direction, int validDirectionsMask) {
 		return (1 << direction) & validDirectionsMask;
 	}
