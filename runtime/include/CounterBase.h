@@ -27,22 +27,22 @@ public:
 
 	Movements movements;
 	
-	int Width;
-	int Height;
+	int Width = 0;
+	int Height = 0;
 
-	short Player;
+	short Player = 0;
 
-	unsigned int DisplayType;
+	unsigned int DisplayType = 0;
 
-	bool IntDigitPadding;
-	bool FloatWholePadding;
-	bool FloatDecimalPadding;
-	bool FloatPadding;
-	bool BarDirection;
+	bool IntDigitPadding = false;
+	bool FloatWholePadding = false;
+	bool FloatDecimalPadding = false;
+	bool FloatPadding = false;
+	bool BarDirection = false;
 
-	char IntDigitCount;
-	char FloatWholeCount;
-	char FloatDecimalCount;
+	char IntDigitCount = 0;
+	char FloatWholeCount = 0;
+	char FloatDecimalCount = 0;
 
 	Shape shape;
 
