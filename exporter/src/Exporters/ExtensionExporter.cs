@@ -29,6 +29,7 @@ public static class ExtensionExporterRegistry
 		new KcRuntimeExporter(),
 		new storefloatExporter(),
 		new WindowControlExporter(),
+		new NuclearRTObjectExporter(),
 	];
 
 	public static ExtensionExporter GetExporter(string extensionName)

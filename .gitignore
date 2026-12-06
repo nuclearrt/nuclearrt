@@ -503,3 +503,4 @@ runtime/build/switch/build
 #Plugin
 plugin/*.bld
 
+/extension/MFX
