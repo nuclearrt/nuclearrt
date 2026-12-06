@@ -123,7 +123,7 @@ public class ExpressionConverter
 		{ (ObjectType.System, 20), _ => "StringRight(" }, // String Right
 		{ (ObjectType.System, 21), _ => "Mid(" }, // Mid
 		{ (ObjectType.System, 22), _ => "StringLength(" }, // String Length
-	  	{ (ObjectType.System, 23), e => $"CValue({(e.Loader as DoubleExp).FloatValue})" },
+	  	{ (ObjectType.System, 23), e => $"CValue({Convert.ToDouble(((DoubleExp)e.Loader).Value).ToString("0.0###############", System.Globalization.CultureInfo.InvariantCulture)})" },
 		{ (ObjectType.System, 24), e => $"Application::Instance().GetAppData()->GetGlobalValue({GetGlobalValueIndex(e.Loader as GlobalCommon)})" }, // Global Value
 		{ (ObjectType.System, 28), _ => "MathHelper::Trunc(" }, // Int
 		{ (ObjectType.System, 29), _ => "MathHelper::Abs(" }, // Abs(
@@ -193,7 +193,7 @@ public class ExpressionConverter
 				ExpressionLoader loader = (ExpressionLoader)expression.Loader;
 
 				if (loader is StringExp) stringBuilder.Append($"CValue(\"{(loader as StringExp).Value}\")");
-				else if (loader is DoubleExp) stringBuilder.Append($"CValue({(loader as DoubleExp).FloatValue})");
+				else if (loader is DoubleExp) stringBuilder.Append($"CValue({Convert.ToDouble(loader.Value).ToString("0.0###############", System.Globalization.CultureInfo.InvariantCulture)})");
 				else stringBuilder.Append($"CValue({loader.Value})");
 				break;
 			default:
