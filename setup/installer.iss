@@ -20,20 +20,55 @@ AppUpdatesURL={#MyAppURL}
 DefaultDirName=C:\Program Files (x86)\Steam\steamapps\common\Clickteam Fusion 2.5
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
 ; Uncomment the following line to run in non administrative install mode (install for current user only).
 ;PrivilegesRequired=lowest
 SetupIconFile=..\assets\icon.ico
 OutputBaseFilename=nuclearrt_{#MyAppVersion}_installer
 SolidCompression=yes
+Compression=lzma2/ultra64
 WizardStyle=dynamic
+
+
+[Types]
+Name: "full"; Description: "Full installation (Recommended)"
+Name: "minimal"; Description: "Core application only (Use existing tools)"
+Name: "custom"; Description: "Custom installation"; Flags: iscustom
+
+[Components]
+Name: "main"; Description: "NuclearRT Core Files"; Types: full minimal custom; Flags: fixed
+Name: "toolchain"; Description: "Bundled Build Toolchain"; Types: full
+Name: "toolchain\zig"; Description: "Zig Compiler"; Types: full
+Name: "toolchain\cmake"; Description: "CMake Build System"; Types: full
+Name: "toolchain\ninja"; Description: "Ninja Build Runner"; Types: full
+
+[Registry]
+Root: HKLM; Subkey: "Software\shishkabob\NuclearRT\Toolchain"; ValueType: string; ValueName: "InstallDir"; ValueData: "{app}\Data\Runtime\NuclearRT\toolchain"; Components: toolchain; Flags: uninsdeletevalue
+
+Root: HKLM; Subkey: "Software\shishkabob\NuclearRT\Toolchain"; ValueType: dword; ValueName: "HasZig"; ValueData: "1"; Components: toolchain\zig; Flags: uninsdeletevalue
+Root: HKLM; Subkey: "Software\shishkabob\NuclearRT\Toolchain"; ValueType: dword; ValueName: "HasCMake"; ValueData: "1"; Components: toolchain\cmake; Flags: uninsdeletevalue
+Root: HKLM; Subkey: "Software\shishkabob\NuclearRT\Toolchain"; ValueType: dword; ValueName: "HasNinja"; ValueData: "1"; Components: toolchain\ninja; Flags: uninsdeletevalue
+
+Root: HKLM; Subkey: "Software\shishkabob\NuclearRT\Toolchain"; Flags: uninsdeletekeyifempty
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Files]
-Source: "..\runtime\*"; DestDir: "{app}/Data/Runtime/NuclearRT/runtime"; Flags: ignoreversion recursesubdirs createallsubdirs;
-Source: "..\exporter\bin\Release\net9.0-windows\publish\win-x64\*"; DestDir: "{app}/Data/Runtime/NuclearRT/exporter"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.pdb";
-Source: "..\plugin\nuclearrt.bld"; DestDir: "{app}/Data/Runtime"; Flags: ignoreversion;
-Source: "..\extension\MFX\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs;
 
-; NOTE: Don't use "Flags: ignoreversion" on any shared system files
+; Core
+Source: "..\runtime\*"; DestDir: "{app}/Data/Runtime/NuclearRT/runtime"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: main; 
+Source: "..\exporter\bin\Release\net9.0-windows\publish\win-x64\*"; DestDir: "{app}/Data/Runtime/NuclearRT/exporter"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.pdb"; Components: main; 
+Source: "..\plugin\nuclearrt.bld"; DestDir: "{app}/Data/Runtime"; Flags: ignoreversion; Components: main; 
+Source: "..\extension\MFX\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs; Components: main; 
+
+; Zig
+Source: "toolchain\zig\*"; DestDir: "{app}/Data/Runtime/NuclearRT/toolchain/zig"; Components: toolchain\zig; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "toolchain\zig-toolchain.cmake"; DestDir: "{app}/Data/Runtime/NuclearRT/toolchain"; Components: toolchain\zig; Flags: ignoreversion
+
+; CMake
+Source: "toolchain\cmake\*"; DestDir: "{app}/Data/Runtime/NuclearRT/toolchain/cmake"; Components: toolchain\cmake; Flags: ignoreversion recursesubdirs createallsubdirs
+
+; Ninja
+Source: "toolchain\ninja\ninja.exe"; DestDir: "{app}/Data/Runtime/NuclearRT/toolchain/ninja"; Components: toolchain\ninja; Flags: ignoreversion

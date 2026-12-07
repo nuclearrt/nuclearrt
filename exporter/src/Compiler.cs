@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.Text;
+using Microsoft.Win32;
 
 public class Compiler
 {
@@ -12,7 +14,7 @@ public class Compiler
 			buildDir.Create();
 
 			CTFAK.Utils.Logger.Log($"Running CMake to generate the project files...");
-			int cmakeExitCode = RunProcess("cmake", "../..", Path.Combine(outputPath.FullName, "build", "windows"));
+			int cmakeExitCode = RunProcess(GetCMakeExecutablePath(), GetToolchainConfig() + " ../..", Path.Combine(outputPath.FullName, "build", "windows"));
 
 			if (cmakeExitCode != 0)
 			{
@@ -21,7 +23,7 @@ public class Compiler
 			}
 
 			CTFAK.Utils.Logger.Log($"Building...");
-			int buildExitCode = RunProcess("cmake", "--build . --config " + (buildType == BuildType.WindowsDebug ? "Debug" : "Release"), Path.Combine(outputPath.FullName, "build", "windows"));
+			int buildExitCode = RunProcess(GetCMakeExecutablePath(), "--build . --parallel --config " + (buildType == BuildType.WindowsDebug ? "Debug" : "Release"), Path.Combine(outputPath.FullName, "build", "windows"));
 
 			if (buildExitCode != 0)
 			{
@@ -45,7 +47,7 @@ public class Compiler
 			}
 
 			CTFAK.Utils.Logger.Log($"Building...");
-			int buildExitCode = RunProcess("cmd.exe", "/c cmake --build . --config Release", Path.Combine(outputPath.FullName, "build", "web"));
+			int buildExitCode = RunProcess(GetCMakeExecutablePath() + " --build . --parallel --config Release", Path.Combine(outputPath.FullName, "build", "web"));
 
 			if (buildExitCode != 0)
 			{
@@ -111,5 +113,43 @@ public class Compiler
 		process.WaitForExit();
 
 		return process.ExitCode;
+	}
+
+	string GetCMakeExecutablePath()
+	{
+		if (IsToolchainComponentInstalled("CMake"))
+		{
+			return Path.Combine(GetToolchainDirectory()?.FullName ?? string.Empty, "cmake", "bin", "cmake.exe");
+		}
+		return "cmake";
+	}
+
+	static string GetToolchainConfig()
+	{
+		StringBuilder config = new();
+
+		if (IsToolchainComponentInstalled("Ninja"))
+		{
+			config.Append($"-G \"Ninja\" -DCMAKE_MAKE_PROGRAM=\"{Path.Combine(GetToolchainDirectory()?.FullName, "ninja", "ninja.exe")}\" ");
+		}
+
+		if (IsToolchainComponentInstalled("Zig"))
+		{
+			config.Append($"-DCMAKE_TOOLCHAIN_FILE=\"{Path.Combine(GetToolchainDirectory().FullName, "zig-toolchain.cmake")}\" ");
+		}
+
+		return config.ToString();
+	}
+
+	static bool IsToolchainComponentInstalled(string componentName)
+	{
+		using RegistryKey? key = Registry.LocalMachine.OpenSubKey("Software\\shishkabob\\NuclearRT\\Toolchain");
+		return key != null && key.GetValue($"Has{componentName}") as int? == 1;
+	}
+
+	static DirectoryInfo? GetToolchainDirectory()
+	{
+		using RegistryKey? key = Registry.LocalMachine.OpenSubKey("Software\\shishkabob\\NuclearRT\\Toolchain");
+		return key != null ? new DirectoryInfo(key.GetValue($"InstallDir") as string ?? string.Empty) : null;
 	}
 }

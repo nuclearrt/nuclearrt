@@ -1,0 +1,1 @@
+@"%~dp0zig.exe" ranlib %*

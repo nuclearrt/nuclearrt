@@ -504,3 +504,8 @@ runtime/build/switch/build
 plugin/*.bld
 
 /extension/MFX
+
+/setup/toolchain/cmake
+/setup/toolchain/ninja
+/setup/toolchain/zig/*
+!/setup/toolchain/zig/zig-*.cmd
