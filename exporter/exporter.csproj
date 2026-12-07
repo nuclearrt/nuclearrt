@@ -6,6 +6,7 @@
 		<Nullable>enable</Nullable>
 		<UseWindowsForms>false</UseWindowsForms>
 		<UseWPF>false</UseWPF>
+		<ApplicationIcon>..\assets\icon.ico</ApplicationIcon>
 	</PropertyGroup>
 
 	<ItemGroup>
