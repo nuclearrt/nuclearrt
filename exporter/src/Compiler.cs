@@ -14,7 +14,7 @@ public class Compiler
 			buildDir.Create();
 
 			CTFAK.Utils.Logger.Log($"Running CMake to generate the project files...");
-			int cmakeExitCode = RunProcess(GetCMakeExecutablePath(), GetToolchainConfig() + " ../..", Path.Combine(outputPath.FullName, "build", "windows"));
+			int cmakeExitCode = RunProcess(GetCMakeExecutablePath(), GetToolchainConfig() + " -DCMAKE_BUILD_TYPE=" + (buildType == BuildType.WindowsDebug ? "Debug" : "Release") + " ../..", Path.Combine(outputPath.FullName, "build", "windows"));
 
 			if (cmakeExitCode != 0)
 			{
