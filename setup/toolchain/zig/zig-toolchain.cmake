@@ -1,4 +1,4 @@
-set(ZIG_DIR "${CMAKE_CURRENT_LIST_DIR}/zig")
+set(ZIG_DIR "${CMAKE_CURRENT_LIST_DIR}")
 set(ZIG_EXE "${ZIG_DIR}/zig.exe")
 
 set(CMAKE_C_COMPILER "${ZIG_EXE}" cc)

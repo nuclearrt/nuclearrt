@@ -135,7 +135,7 @@ public class Compiler
 
 		if (IsToolchainComponentInstalled("Zig"))
 		{
-			config.Append($"-DCMAKE_TOOLCHAIN_FILE=\"{Path.Combine(GetToolchainDirectory().FullName, "zig-toolchain.cmake")}\" ");
+			config.Append($"-DCMAKE_TOOLCHAIN_FILE=\"{Path.Combine(GetToolchainDirectory().FullName, "zig", "zig-toolchain.cmake")}\" ");
 		}
 
 		return config.ToString();

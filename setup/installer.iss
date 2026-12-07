@@ -65,7 +65,6 @@ Source: "..\extension\MFX\*"; DestDir: "{app}"; Flags: ignoreversion recursesubd
 
 ; Zig
 Source: "toolchain\zig\*"; DestDir: "{app}/Data/Runtime/NuclearRT/toolchain/zig"; Components: toolchain\zig; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "toolchain\zig-toolchain.cmake"; DestDir: "{app}/Data/Runtime/NuclearRT/toolchain"; Components: toolchain\zig; Flags: ignoreversion
 
 ; CMake
 Source: "toolchain\cmake\*"; DestDir: "{app}/Data/Runtime/NuclearRT/toolchain/cmake"; Components: toolchain\cmake; Flags: ignoreversion recursesubdirs createallsubdirs

@@ -509,3 +509,4 @@ plugin/*.bld
 /setup/toolchain/ninja
 /setup/toolchain/zig/*
 !/setup/toolchain/zig/zig-*.cmd
+!/setup/toolchain/zig/zig-toolchain.cmake
