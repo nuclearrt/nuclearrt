@@ -10,11 +10,13 @@ public class Compiler
 
 		if (buildType == BuildType.WindowsDebug || buildType == BuildType.WindowsRelease)
 		{
+			string config = buildType == BuildType.WindowsDebug ? "Debug" : "Release";
 			DirectoryInfo buildDir = new DirectoryInfo(Path.Combine(outputPath.FullName, "build", "windows"));
 			buildDir.Create();
 
 			CTFAK.Utils.Logger.Log($"Running CMake to generate the project files...");
-			int cmakeExitCode = RunProcess(GetCMakeExecutablePath(), GetToolchainConfig() + " -DCMAKE_BUILD_TYPE=" + (buildType == BuildType.WindowsDebug ? "Debug" : "Release") + " ../..", Path.Combine(outputPath.FullName, "build", "windows"));
+			string buildTypeArg = IsToolchainComponentInstalled("Ninja") ? "" : " -DCMAKE_BUILD_TYPE=" + config;
+			int cmakeExitCode = RunProcess(GetCMakeExecutablePath(), GetToolchainConfig() + buildTypeArg + " ../..", buildDir.FullName);
 
 			if (cmakeExitCode != 0)
 			{
@@ -23,7 +25,7 @@ public class Compiler
 			}
 
 			CTFAK.Utils.Logger.Log($"Building...");
-			int buildExitCode = RunProcess(GetCMakeExecutablePath(), "--build . --parallel --config " + (buildType == BuildType.WindowsDebug ? "Debug" : "Release"), Path.Combine(outputPath.FullName, "build", "windows"));
+			int buildExitCode = RunProcess(GetCMakeExecutablePath(), "--build . --parallel --config " + config, buildDir.FullName);
 
 			if (buildExitCode != 0)
 			{
@@ -130,7 +132,7 @@ public class Compiler
 
 		if (IsToolchainComponentInstalled("Ninja"))
 		{
-			config.Append($"-G \"Ninja\" -DCMAKE_MAKE_PROGRAM=\"{Path.Combine(GetToolchainDirectory()?.FullName, "ninja", "ninja.exe")}\" ");
+			config.Append($"-G \"Ninja Multi-Config\" -DCMAKE_CONFIGURATION_TYPES=\"Debug;Release\" -DCMAKE_MAKE_PROGRAM=\"{Path.Combine(GetToolchainDirectory()?.FullName, "ninja", "ninja.exe")}\" ");
 		}
 
 		if (IsToolchainComponentInstalled("Zig"))
