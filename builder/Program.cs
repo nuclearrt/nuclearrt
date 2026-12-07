@@ -50,7 +50,7 @@ void BuildExporter()
 	if (Directory.Exists(publishDir)) Directory.Delete(publishDir, true);
 
 	Run("dotnet", ["publish", Path.Combine(root, "exporter", "exporter.csproj"),
-		"-c", "Release", "-p:PublishProfile=FolderProfile", "--nologo"], root);
+		"-c", "Release", "-r", "win-x64", "--self-contained", "false", "-o", publishDir, "--nologo"], root);
 }
 
 void BuildPlugin() =>
