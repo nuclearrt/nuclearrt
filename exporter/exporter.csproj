@@ -1,30 +1,31 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
+	<PropertyGroup>
+		<OutputType>WinExe</OutputType>
+		<TargetFramework>net9.0-windows</TargetFramework>
+		<ImplicitUsings>enable</ImplicitUsings>
+		<Nullable>enable</Nullable>
+		<UseWindowsForms>false</UseWindowsForms>
+		<UseWPF>false</UseWPF>
+	</PropertyGroup>
 
-  <PropertyGroup>
-    <OutputType>WinExe</OutputType>
-    <TargetFramework>net9.0-windows</TargetFramework>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <Nullable>enable</Nullable>
-    <UseWindowsForms>false</UseWindowsForms>
-    <UseWPF>false</UseWPF>
-  </PropertyGroup>
+	<ItemGroup>
+		<PackageReference Include="DotNetZip.Original" Version="2025.1.26" />
+		<PackageReference Include="System.Drawing.Common" Version="9.0.5" />
+		<PackageReference Include="Joveler.Compression.ZLib" Version="4.1.0" />
+		<PackageReference Include="K4os.Compression.LZ4" Version="1.2.16" />
+		<PackageReference Include="Newtonsoft.Json" Version="13.0.2-beta1" />
+		<PackageReference Include="Avalonia.Desktop" Version="12.2.1" />
+		<PackageReference Include="Avalonia.Themes.Simple" Version="12.2.1" />
+	</ItemGroup>
 
-  <ItemGroup>
-    <PackageReference Include="DotNetZip.Original" Version="2025.1.26" />
-    <PackageReference Include="RectpackSharp" Version="1.2.0" />
-    <PackageReference Include="System.Drawing.Common" Version="9.0.5" />
-    <PackageReference Include="System.Resources.Extensions" Version="6.0.0" />
-    <PackageReference Include="Joveler.Compression.ZLib" Version="4.1.0" />
-    <PackageReference Include="K4os.Compression.LZ4" Version="1.2.16" />
-    <PackageReference Include="Newtonsoft.Json" Version="13.0.2-beta1" />
-    <PackageReference Include="Avalonia" Version="11.0.10" />
-    <PackageReference Include="Avalonia.Desktop" Version="11.0.10" />
-    <PackageReference Include="Avalonia.Themes.Fluent" Version="11.0.10" />
-    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.0.10" />
-  </ItemGroup>
+	<ItemGroup>
+		<ProjectReference Include=".\src\CTFAK-Nuclear\src\CTFAK.Core.csproj" />
+		<Compile Remove="src\CTFAK-Nuclear\**" />
+		<EmbeddedResource Remove="src\CTFAK-Nuclear\**" />
+		<None Remove="src\CTFAK-Nuclear\**" />
+	</ItemGroup>
 
-  <ItemGroup>
-    <AvaloniaResource Include="res/logo.png" />
-</ItemGroup>
-
+	<ItemGroup>
+		<AvaloniaResource Include="res/logo.png" />
+	</ItemGroup>
 </Project>

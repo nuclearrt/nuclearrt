@@ -14,10 +14,12 @@ public class ForceAnimationDirectionAction : ActionBase
 		result.AppendLine($"for (ObjectIterator it({GetSelector(eventBase.ObjectInfo, eventBase.ObjectType)}); !it.end(); ++it) {{");
 		result.AppendLine($"    auto instance = *it;");
 		string direction = "";
-		if (eventBase.Items[0].Loader is IntParam intParam) {
+		if (eventBase.Items[0].Loader is IntParam intParam)
+		{
 			direction = intParam.Value.ToString();
 		}
-		else if (eventBase.Items[0].Loader is ExpressionParameter expressionParameter) {
+		else if (eventBase.Items[0].Loader is ExpressionParameter expressionParameter)
+		{
 			direction = ExpressionConverter.ConvertExpression(expressionParameter, eventBase);
 		}
 		result.AppendLine($"    ((Active*)instance)->animations.SetForcedDirection({direction});");

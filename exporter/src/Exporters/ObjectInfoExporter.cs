@@ -90,7 +90,8 @@ public class ObjectInfoExporter : BaseExporter
 						}
 					}
 				}
-				else {
+				else
+				{
 					result.AppendLine($"// Identifier {common.Identifier} ({common.Identifier.ToCharArray().Select(c => $"\\u{((int)c):X4}").Aggregate((a, b) => a + b)})");
 				}
 			}

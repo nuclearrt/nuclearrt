@@ -71,38 +71,38 @@ public class AdvCommentExporter : ExtensionExporter
 		switch (actionNum)
 		{
 			case 0:
-			 	result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ActComment();");
-			 	break;
+				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ActComment();");
+				break;
 			case 1:
-			 	result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ActTextRegComment();");
-			 	break;
+				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ActTextRegComment();");
+				break;
 			case 2:
-			 	result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ActTextRegNote();");
-			 	break;
+				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ActTextRegNote();");
+				break;
 			case 3:
-			 	result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ActTextRegReminder();");
-			 	break;
+				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ActTextRegReminder();");
+				break;
 			case 4:
-			 	result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ActTextRegImportant();");
-			 	break;
+				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ActTextRegImportant();");
+				break;
 			case 5:
-			 	result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ActTextRegAAA();");
-			 	break;
+				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ActTextRegAAA();");
+				break;
 			case 6:
-			 	result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ActTextRegAAB();");
-			 	break;
+				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ActTextRegAAB();");
+				break;
 			case 7:
-			 	result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ActTextCapComment();");
-			 	break;
+				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ActTextCapComment();");
+				break;
 			case 8:
-			 	result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ActTextCapNote();");
-			 	break;
+				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ActTextCapNote();");
+				break;
 			case 9:
-			 	result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ActTextCapReminder();");
-			 	break;
+				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ActTextCapReminder();");
+				break;
 			case 10:
-			 	result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ActTextCapImportant();");
-			 	break;
+				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ActTextCapImportant();");
+				break;
 			default:
 				result.AppendLine($"// Advanced Comment object action {actionNum} not implemented");
 				break;

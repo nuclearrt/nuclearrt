@@ -33,7 +33,7 @@ public class FrameExporter : BaseExporter
 
 		for (int i = 0; i < GameData.Frames.Count; i++)
 		{
-			Logger.Log($"Exporting frame {i + 1}/{GameData.Frames.Count}...");
+			Logger.Log($"Exporting frame {GameData.Frames[i].name} ({i + 1}/{GameData.Frames.Count})...");
 			_exporter.CurrentFrame = i;
 
 			var frameHeader = frameHeaderTemplate.Replace("{{ FRAME_INDEX }}", i.ToString());
@@ -202,7 +202,8 @@ public class FrameExporter : BaseExporter
 			objectsCount += 1;
 		}
 
-		if (objectsCount != 0) {
+		if (objectsCount != 0)
+		{
 			objectInstances.Insert(0, $"ObjectInstances.reserve({objectsCount});\n");
 			objectInstances.AppendLine($"MaxObjectInstanceHandle = {objectsCount};");
 		}

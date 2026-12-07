@@ -1,9 +1,6 @@
 using CTFAK.CCN;
 using CTFAK.Core.CCN.Chunks.Banks.ImageBank;
-using CTFAK.FileReaders;
 using System.Drawing;
-using System.Linq;
-using static CollisionMaskBuilder;
 
 public class CollisionMaskBuilder
 {
@@ -27,7 +24,7 @@ public class CollisionMaskBuilder
 			Bitmap bitmap = image.bitmap;
 			int rowStride = (image.Width + 7) / 8;
 			var data = new byte[rowStride * image.Height];
-			
+
 			for (int y = 0; y < image.Height; y++)
 			{
 				for (int x = 0; x < image.Width; x += 8)

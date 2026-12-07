@@ -12,10 +12,12 @@ public class AnimationSequenceAction : ActionBase
 		StringBuilder result = new StringBuilder();
 
 		string sequenceValue = "";
-		if (eventBase.Items[0].Loader is Short shortLoader) {
+		if (eventBase.Items[0].Loader is Short shortLoader)
+		{
 			sequenceValue = shortLoader.Value.ToString();
 		}
-		else if (eventBase.Items[0].Loader is ExpressionParameter expressionParameter) {
+		else if (eventBase.Items[0].Loader is ExpressionParameter expressionParameter)
+		{
 			sequenceValue = ExpressionConverter.ConvertExpression(expressionParameter, eventBase) + ".GetIntValue()";
 		}
 

@@ -73,14 +73,14 @@ public static class StringUtils
 		{
 			input = "_" + input;
 		}
-		
+
 		string[] invalidChars = [" ", ".", "-", ":", ";", ",", "!", "?", "*", "/", "\\", "|", "`", "'", "\"", "&", "+", "(", ")", "=", "%", "[", "]", "@"];
-		
+
 		foreach (string invalidChar in invalidChars)
 		{
 			input = input.Replace(invalidChar, "_");
 		}
-		
+
 		return SanitizeString(input).Replace("\\", "_");
 	}
 }

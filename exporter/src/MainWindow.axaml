@@ -4,9 +4,10 @@
         Title="NuclearRT"
         Width="800"
         Height="600"
-        MinWidth="600"
-        MinHeight="400"
-        Background="Black">
+        MinWidth="300"
+        MinHeight="200"
+		WindowStartupLocation="CenterOwner"
+		Background="Black">
 
   <Grid>
     <Grid.RowDefinitions>
@@ -15,19 +16,17 @@
       <RowDefinition Height="Auto"/>
     </Grid.RowDefinitions>
 
-    <!-- Logo -->
     <StackPanel Grid.Row="0" Orientation="Horizontal" HorizontalAlignment="Center" Margin="20">
-      <Image Source="avares://exporter/res/logo.png" Width="400" Height="100" Margin="0,0,0,0" VerticalAlignment="Center"/>
+      <Image Source="avares://exporter/res/logo.png" Width="400" Height="100" Margin="0,0,0,0" VerticalAlignment="Center" />
     </StackPanel>
 
-    <!-- Log Output -->
-    <Border Grid.Row="1" BorderBrush="Gray" BorderThickness="1" Margin="20,0,20,20">
+    <Border Grid.Row="1" BorderBrush="Gray" BorderThickness="1" Margin="10,0,10,10">
       <ScrollViewer Name="LogScrollViewer">
         <TextBlock Name="LogTextBlock"
                    FontFamily="Consolas,monospace"
                    Background="Black"
                    Foreground="White"
-                   Padding="10"/>
+                   Padding="5"/>
       </ScrollViewer>
     </Border>
   </Grid>

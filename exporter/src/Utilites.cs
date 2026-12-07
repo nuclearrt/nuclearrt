@@ -12,7 +12,7 @@ public static class Utilities
 	{
 		Quailifer? quailifer = Exporter.Instance.GameData.Frames[frameIndex].events.QualifiersList.Find(q => q.ObjectInfo == mfaObjectInfoHandle);
 		if (quailifer != null) return quailifer;
-		
+
 		if (systemQualifier != 0)
 		{
 			int packedOi = 32768 + systemQualifier;

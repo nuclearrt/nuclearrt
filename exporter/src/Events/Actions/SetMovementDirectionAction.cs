@@ -14,7 +14,7 @@ public class SetMovementDirectionAction : ActionBase
 		result.AppendLine($"for (ObjectIterator it({GetSelector(eventBase.ObjectInfo, eventBase.ObjectType)}); !it.end(); ++it) {{");
 		result.AppendLine($"    auto instance = *it;");
 		string direction = "";
-		
+
 		if (eventBase.Items[0].Loader is IntParam intParam)
 		{
 			direction = intParam.Value.ToString();

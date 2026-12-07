@@ -31,4 +31,9 @@ public class ACBase
 		}
 		return base.Equals(obj);
 	}
+
+	public override int GetHashCode()
+	{
+		throw new NotImplementedException();
+	}
 }

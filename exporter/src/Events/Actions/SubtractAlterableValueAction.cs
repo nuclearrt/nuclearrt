@@ -20,7 +20,7 @@ public class SubtractAlterableValueAction : ActionBase
 		else if (eventBase.Items[0].Loader is Short shortParameter)
 		{
 			result.AppendLine($"    (({ExpressionConverter.GetObjectClassName(eventBase.ObjectInfo, eventBase.ObjectType)}*)instance)->Values.SubtractValue({shortParameter.Value}, {ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[1].Loader, eventBase)});");
-		};
+		}
 		result.AppendLine("}");
 
 		return result.ToString();

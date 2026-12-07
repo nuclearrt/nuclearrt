@@ -171,49 +171,49 @@ public static class HlslToGlsl
 					{
 						case "ifdef":
 						case "ifndef":
-						{
-							bool def = macros.ContainsKey(rest.Split(' ', '\t')[0]);
-							bool v = dir == "ifdef" ? def : !def;
-							bool p = Active();
-							cond.Push((p && v, v, p));
-							break;
-						}
+							{
+								bool def = macros.ContainsKey(rest.Split(' ', '\t')[0]);
+								bool v = dir == "ifdef" ? def : !def;
+								bool p = Active();
+								cond.Push((p && v, v, p));
+								break;
+							}
 						case "if":
-						{
-							bool p = Active();
-							bool v = p && Eval(rest, macros);
-							cond.Push((p && v, v, p));
-							break;
-						}
+							{
+								bool p = Active();
+								bool v = p && Eval(rest, macros);
+								cond.Push((p && v, v, p));
+								break;
+							}
 						case "elif":
-						{
-							if (cond.Count == 0) break;
-							var top = cond.Pop();
-							bool v = !top.taken && top.parent && Eval(rest, macros);
-							cond.Push((top.parent && v, top.taken || v, top.parent));
-							break;
-						}
+							{
+								if (cond.Count == 0) break;
+								var top = cond.Pop();
+								bool v = !top.taken && top.parent && Eval(rest, macros);
+								cond.Push((top.parent && v, top.taken || v, top.parent));
+								break;
+							}
 						case "else":
-						{
-							if (cond.Count == 0) break;
-							var top = cond.Pop();
-							cond.Push((top.parent && !top.taken, true, top.parent));
-							break;
-						}
+							{
+								if (cond.Count == 0) break;
+								var top = cond.Pop();
+								cond.Push((top.parent && !top.taken, true, top.parent));
+								break;
+							}
 						case "endif":
 							if (cond.Count > 0) cond.Pop();
 							break;
 						case "define" when Active():
-						{
-							var dm = Regex.Match(rest, @"^(\w+)(\(([^)]*)\))?(.*)$", RegexOptions.Singleline);
-							if (!dm.Success) break;
-							var mac = new Macro();
-							if (dm.Groups[2].Success)
-								mac.Params = dm.Groups[3].Value.Split(',').Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
-							mac.Body = Lexer.Lex(dm.Groups[4].Value.Trim(), keepSpace: true);
-							macros[dm.Groups[1].Value] = mac;
-							break;
-						}
+							{
+								var dm = Regex.Match(rest, @"^(\w+)(\(([^)]*)\))?(.*)$", RegexOptions.Singleline);
+								if (!dm.Success) break;
+								var mac = new Macro();
+								if (dm.Groups[2].Success)
+									mac.Params = dm.Groups[3].Value.Split(',').Select(x => x.Trim()).Where(x => x.Length > 0).ToList();
+								mac.Body = Lexer.Lex(dm.Groups[4].Value.Trim(), keepSpace: true);
+								macros[dm.Groups[1].Value] = mac;
+								break;
+							}
 						case "undef" when Active():
 							macros.Remove(rest.Split(' ', '\t')[0]);
 							break;
@@ -359,12 +359,22 @@ public static class HlslToGlsl
 				{
 					"||" => (l != 0 || r != 0) ? 1 : 0,
 					"&&" => (l != 0 && r != 0) ? 1 : 0,
-					"|" => l | r, "^" => l ^ r, "&" => l & r,
-					"==" => l == r ? 1 : 0, "!=" => l != r ? 1 : 0,
-					"<" => l < r ? 1 : 0, ">" => l > r ? 1 : 0, "<=" => l <= r ? 1 : 0, ">=" => l >= r ? 1 : 0,
-					"<<" => l << (int)r, ">>" => l >> (int)r,
-					"+" => l + r, "-" => l - r, "*" => l * r,
-					"/" => r == 0 ? 0 : l / r, "%" => r == 0 ? 0 : l % r,
+					"|" => l | r,
+					"^" => l ^ r,
+					"&" => l & r,
+					"==" => l == r ? 1 : 0,
+					"!=" => l != r ? 1 : 0,
+					"<" => l < r ? 1 : 0,
+					">" => l > r ? 1 : 0,
+					"<=" => l <= r ? 1 : 0,
+					">=" => l >= r ? 1 : 0,
+					"<<" => l << (int)r,
+					">>" => l >> (int)r,
+					"+" => l + r,
+					"-" => l - r,
+					"*" => l * r,
+					"/" => r == 0 ? 0 : l / r,
+					"%" => r == 0 ? 0 : l % r,
 					_ => 0
 				};
 			}
@@ -1607,11 +1617,11 @@ public static class HlslToGlsl
 					EmitBlockBody(b, sb, depth);
 					break;
 				case DeclStmt d:
-				{
-					var code = EmitLocalDecl(d);
-					if (code.Length > 0) sb.AppendLine(ind + code + ";");
-					break;
-				}
+					{
+						var code = EmitLocalDecl(d);
+						if (code.Length > 0) sb.AppendLine(ind + code + ";");
+						break;
+					}
 				case ExprStmt e:
 					if (e.E != null) sb.AppendLine(ind + Emit(e.E).Code + ";");
 					break;
@@ -1625,21 +1635,21 @@ public static class HlslToGlsl
 					}
 					break;
 				case ForStmt f:
-				{
-					scopes.Add([]);
-					string init = f.Init switch
 					{
-						DeclStmt d => EmitLocalDecl(d),
-						ExprStmt { E: not null } es => Emit(es.E!).Code,
-						_ => ""
-					};
-					string c = f.C != null ? ToBool(Emit(f.C)).Code : "";
-					string step = f.Step != null ? Emit(f.Step).Code : "";
-					sb.AppendLine($"{ind}for ({init}; {c}; {step})");
-					EmitSub(f.Body, sb, depth);
-					scopes.RemoveAt(scopes.Count - 1);
-					break;
-				}
+						scopes.Add([]);
+						string init = f.Init switch
+						{
+							DeclStmt d => EmitLocalDecl(d),
+							ExprStmt { E: not null } es => Emit(es.E!).Code,
+							_ => ""
+						};
+						string c = f.C != null ? ToBool(Emit(f.C)).Code : "";
+						string step = f.Step != null ? Emit(f.Step).Code : "";
+						sb.AppendLine($"{ind}for ({init}; {c}; {step})");
+						EmitSub(f.Body, sb, depth);
+						scopes.RemoveAt(scopes.Count - 1);
+						break;
+					}
 				case WhileStmt w when !w.Do:
 					sb.AppendLine($"{ind}while ({ToBool(Emit(w.C)).Code})");
 					EmitSub(w.Body, sb, depth);
@@ -1791,8 +1801,16 @@ public static class HlslToGlsl
 		static int BinPrec(string op) => op switch
 		{
 			"," => 1,
-			"||" => 4, "&&" => 5, "|" => 6, "^" => 7, "&" => 8, "==" or "!=" => 9,
-			"<" or ">" or "<=" or ">=" => 10, "<<" or ">>" => 11, "+" or "-" => 12, "*" or "/" or "%" => 13,
+			"||" => 4,
+			"&&" => 5,
+			"|" => 6,
+			"^" => 7,
+			"&" => 8,
+			"==" or "!=" => 9,
+			"<" or ">" or "<=" or ">=" => 10,
+			"<<" or ">>" => 11,
+			"+" or "-" => 12,
+			"*" or "/" or "%" => 13,
 			_ => 2
 		};
 
@@ -1804,10 +1822,10 @@ public static class HlslToGlsl
 					if (l.IsBool) return new Value(l.Text, Ty.Bool1, 100, true);
 					return new Value(FloatLit(l.Text), Ty.Float1, 100, true);
 				case ParenExpr pe:
-				{
-					var v = Emit(pe.E);
-					return new Value(v.Prec >= 100 ? v.Code : $"({v.Code})", v.Type, 100, v.IsConst);
-				}
+					{
+						var v = Emit(pe.E);
+						return new Value(v.Prec >= 100 ? v.Code : $"({v.Code})", v.Type, 100, v.IsConst);
+					}
 				case IdentExpr id: return EmitIdent(id);
 				case UnaryExpr u: return EmitUnary(u);
 				case BinaryExpr b: return EmitBinary(b);
@@ -1817,12 +1835,12 @@ public static class HlslToGlsl
 				case IndexExpr ix: return EmitIndex(ix);
 				case CallExpr call: return EmitCall(call);
 				case InitListExpr il:
-				{
-					var leaves = Flatten(il).Select(Emit).ToList();
-					int comps = leaves.Sum(x => Math.Max(1, x.Type.Comps));
-					var t = comps == 1 ? Ty.Float1 : Ty.Vec(Math.Min(comps, 4));
-					return new Value($"{t.Glsl()}({string.Join(", ", leaves.Select(x => x.Code))})", t, 100, leaves.All(x => x.IsConst));
-				}
+					{
+						var leaves = Flatten(il).Select(Emit).ToList();
+						int comps = leaves.Sum(x => Math.Max(1, x.Type.Comps));
+						var t = comps == 1 ? Ty.Float1 : Ty.Vec(Math.Min(comps, 4));
+						return new Value($"{t.Glsl()}({string.Join(", ", leaves.Select(x => x.Code))})", t, 100, leaves.All(x => x.IsConst));
+					}
 			}
 			throw new TranslateException("unsupported expression");
 		}
@@ -1873,18 +1891,18 @@ public static class HlslToGlsl
 					}
 					return new Value($"!{Wrap(ToBool(v), 14)}", Ty.Bool1, 14, v.IsConst);
 				case "~":
-				{
-					var ft = v.Type.IsVector ? v.Type.WithKind(Kind.Float) : Ty.Float1;
-					string it = ft.IsScalar ? "int" : $"ivec{ft.Cols}";
-					return new Value($"{ft.Glsl()}(~{it}({Convert(v, ft).Code}))", ft, 100, v.IsConst);
-				}
+					{
+						var ft = v.Type.IsVector ? v.Type.WithKind(Kind.Float) : Ty.Float1;
+						string it = ft.IsScalar ? "int" : $"ivec{ft.Cols}";
+						return new Value($"{ft.Glsl()}(~{it}({Convert(v, ft).Code}))", ft, 100, v.IsConst);
+					}
 				default:
-				{
-					if (v.Type.Kind == Kind.Bool) v = Convert(v, v.Type.WithKind(Kind.Float));
-					string inner = Wrap(v, 14);
-					if (inner.StartsWith('-') || inner.StartsWith('+')) inner = $"({inner})";
-					return new Value($"{u.Op}{inner}", v.Type, 14, v.IsConst);
-				}
+					{
+						if (v.Type.Kind == Kind.Bool) v = Convert(v, v.Type.WithKind(Kind.Float));
+						string inner = Wrap(v, 14);
+						if (inner.StartsWith('-') || inner.StartsWith('+')) inner = $"({inner})";
+						return new Value($"{u.Op}{inner}", v.Type, 14, v.IsConst);
+					}
 			}
 		}
 
@@ -1953,56 +1971,56 @@ public static class HlslToGlsl
 			switch (op)
 			{
 				case "&&" or "||":
-				{
-					if (L.Type.IsVector || R.Type.IsVector)
 					{
-						var ct = Common(L.Type, R.Type).WithKind(Kind.Float);
-						var lf = Convert(L, ct); var rf = Convert(R, ct);
-						string comb = op == "&&" ? $"{Wrap(lf, 13)} * {Wrap(rf, 14)}" : $"abs({lf.Code}) + abs({rf.Code})";
-						return new Value($"notEqual({comb}, {Zero(ct)})", ct.WithKind(Kind.Bool), 100, cst);
+						if (L.Type.IsVector || R.Type.IsVector)
+						{
+							var ct = Common(L.Type, R.Type).WithKind(Kind.Float);
+							var lf = Convert(L, ct); var rf = Convert(R, ct);
+							string comb = op == "&&" ? $"{Wrap(lf, 13)} * {Wrap(rf, 14)}" : $"abs({lf.Code}) + abs({rf.Code})";
+							return new Value($"notEqual({comb}, {Zero(ct)})", ct.WithKind(Kind.Bool), 100, cst);
+						}
+						return new Value($"{Wrap(ToBool(L), prec)} {op} {Wrap(ToBool(R), prec + 1)}", Ty.Bool1, prec, cst);
 					}
-					return new Value($"{Wrap(ToBool(L), prec)} {op} {Wrap(ToBool(R), prec + 1)}", Ty.Bool1, prec, cst);
-				}
 				case "==" or "!=" or "<" or ">" or "<=" or ">=":
-				{
-					var ct = Common(L.Type, R.Type, keepBool: op is "==" or "!=");
-					if (ct.IsVector)
 					{
-						string fn = op switch { "==" => "equal", "!=" => "notEqual", "<" => "lessThan", ">" => "greaterThan", "<=" => "lessThanEqual", _ => "greaterThanEqual" };
-						return new Value($"{fn}({Convert(L, ct).Code}, {Convert(R, ct).Code})", ct.WithKind(Kind.Bool), 100, cst);
+						var ct = Common(L.Type, R.Type, keepBool: op is "==" or "!=");
+						if (ct.IsVector)
+						{
+							string fn = op switch { "==" => "equal", "!=" => "notEqual", "<" => "lessThan", ">" => "greaterThan", "<=" => "lessThanEqual", _ => "greaterThanEqual" };
+							return new Value($"{fn}({Convert(L, ct).Code}, {Convert(R, ct).Code})", ct.WithKind(Kind.Bool), 100, cst);
+						}
+						if (ct.IsMatrix) ct = Ty.Float1;
+						return new Value($"{Wrap(Convert(L, ct), prec)} {op} {Wrap(Convert(R, ct), prec + 1)}", Ty.Bool1, prec, cst);
 					}
-					if (ct.IsMatrix) ct = Ty.Float1;
-					return new Value($"{Wrap(Convert(L, ct), prec)} {op} {Wrap(Convert(R, ct), prec + 1)}", Ty.Bool1, prec, cst);
-				}
 				case "%":
-				{
-					helpers.Add("fmod");
-					var ct = Common(L.Type, R.Type).WithKind(Kind.Float);
-					return new Value($"fmod({Convert(L, ct).Code}, {Convert(R, ct).Code})", ct, 100, false);
-				}
+					{
+						helpers.Add("fmod");
+						var ct = Common(L.Type, R.Type).WithKind(Kind.Float);
+						return new Value($"fmod({Convert(L, ct).Code}, {Convert(R, ct).Code})", ct, 100, false);
+					}
 				case "&" or "|" or "^" or "<<" or ">>":
 					return IntOp(L, R, op, cst);
 				default: // + - * /
-				{
-					if (L.Type.Kind == Kind.Bool) L = Convert(L, L.Type.WithKind(Kind.Float));
-					if (R.Type.Kind == Kind.Bool) R = Convert(R, R.Type.WithKind(Kind.Float));
-					var lt = L.Type; var rt = R.Type;
-					if (lt.IsMatrix && rt.IsMatrix && op == "*")
 					{
-						var ct = Common(lt, rt);
-						return new Value($"matrixCompMult({Convert(L, ct).Code}, {Convert(R, ct).Code})", ct, 100, cst);
+						if (L.Type.Kind == Kind.Bool) L = Convert(L, L.Type.WithKind(Kind.Float));
+						if (R.Type.Kind == Kind.Bool) R = Convert(R, R.Type.WithKind(Kind.Float));
+						var lt = L.Type; var rt = R.Type;
+						if (lt.IsMatrix && rt.IsMatrix && op == "*")
+						{
+							var ct = Common(lt, rt);
+							return new Value($"matrixCompMult({Convert(L, ct).Code}, {Convert(R, ct).Code})", ct, 100, cst);
+						}
+						if (lt.Kind == Kind.Unknown || rt.Kind == Kind.Unknown)
+							return new Value($"{Wrap(L, prec)} {op} {Wrap(R, prec + 1)}", lt.Kind == Kind.Unknown ? rt : lt, prec, cst);
+						if (lt.IsScalar || rt.IsScalar)
+						{
+							// GLSL handles vector op scalar natively
+							var t = lt.IsScalar ? rt : lt;
+							return new Value($"{Wrap(L, prec)} {op} {Wrap(R, prec + 1)}", t, prec, cst);
+						}
+						var c2 = Common(lt, rt);
+						return new Value($"{Wrap(Convert(L, c2), prec)} {op} {Wrap(Convert(R, c2), prec + 1)}", c2, prec, cst);
 					}
-					if (lt.Kind == Kind.Unknown || rt.Kind == Kind.Unknown)
-						return new Value($"{Wrap(L, prec)} {op} {Wrap(R, prec + 1)}", lt.Kind == Kind.Unknown ? rt : lt, prec, cst);
-					if (lt.IsScalar || rt.IsScalar)
-					{
-						// GLSL handles vector op scalar natively
-						var t = lt.IsScalar ? rt : lt;
-						return new Value($"{Wrap(L, prec)} {op} {Wrap(R, prec + 1)}", t, prec, cst);
-					}
-					var c2 = Common(lt, rt);
-					return new Value($"{Wrap(Convert(L, c2), prec)} {op} {Wrap(Convert(R, c2), prec + 1)}", c2, prec, cst);
-				}
 			}
 		}
 

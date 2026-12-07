@@ -20,7 +20,7 @@ public class SetAlterableValueAction : ActionBase
 		else if (eventBase.Items[0].Loader is Short shortParameter)
 		{
 			result.AppendLine($"    (({ExpressionConverter.GetObjectClassName(eventBase.ObjectInfo, eventBase.ObjectType)}*)instance)->Values.SetValue({shortParameter.Value}, {ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[1].Loader, eventBase)});");
-		};
+		}
 		result.AppendLine("}");
 
 		return result.ToString();

@@ -1,6 +1,5 @@
 using Avalonia;
 using CTFAK.EXE;
-using CTFAK.Utils;
 
 namespace NuclearRTExporter
 {
@@ -8,19 +7,15 @@ namespace NuclearRTExporter
 	{
 		public static string[] StartupArgs { get; private set; } = Array.Empty<string>();
 
-		// Initialization code. Don't use any Avalonia, third-party APIs or any
-		// STA threading model dependencies here, as they may not be initialized yet.
 		public static void Main(string[] args)
 		{
 			StartupArgs = args;
 			BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
 		}
 
-		// Avalonia configuration, don't remove; also used by visual designer.
-		public static AppBuilder BuildAvaloniaApp()
-				=> AppBuilder.Configure<App>()
-						.UsePlatformDetect()
-						.LogToTrace();
+		public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>()
+			.UsePlatformDetect()
+			.LogToTrace();
 
 		public static ExportSettings? ParseArguments()
 		{
@@ -115,6 +110,7 @@ namespace NuclearRTExporter
 					Log("Runtime base directory not found!");
 					return false;
 				}
+
 				Log("Runtime base directory: " + runtimeBaseDir.FullName);
 
 				Log("Reading .ccn file...");
@@ -128,17 +124,14 @@ namespace NuclearRTExporter
 
 				ProjectConfig config = ProjectConfig.Load(ccnReader.game.editorFilename, ccnReader.getGameData(), mfaReader.mfa);
 
-				// Export and rewrite game data in the runtime code
-				Log("Exporting with C++ runtime...");
+				Log("Exporting...");
 				Exporter exporter = new Exporter(ccnReader, mfaReader, config, runtimeBaseDir, outputDir);
 				exporter.Export();
 
-				// Extract the resources from the game data and write them to a pak file
 				Log("Extracting resources...");
 				PakBuilder pakBuilder = new PakBuilder();
 				pakBuilder.Build(ccnReader, mfaReader, outputDir);
 
-				// Compile the project
 				Log("Compiling project...");
 				Compiler compiler = new Compiler();
 				compiler.Compile(settings.BuildType, outputDir);
