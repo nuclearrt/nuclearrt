@@ -12,26 +12,28 @@
 AppId={{82E4CF7D-B1CC-4557-AEE4-91D9DEFBEAEA}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
-;AppVerName={#MyAppName} {#MyAppVersion}
+AppVerName={cm:NameAndVersion,{#MyAppName},{#MyAppVersion}}
 AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
 AppUpdatesURL={#MyAppURL}
-DefaultDirName=C:\Program Files (x86)\Steam\steamapps\common\Clickteam Fusion 2.5\Data\Runtime
+DefaultDirName=C:\Program Files (x86)\Steam\steamapps\common\Clickteam Fusion 2.5
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 ; Uncomment the following line to run in non administrative install mode (install for current user only).
 ;PrivilegesRequired=lowest
+SetupIconFile=..\assets\icon.ico
 OutputBaseFilename=nuclearrt_{#MyAppVersion}_installer
 SolidCompression=yes
-WizardStyle=modern
+WizardStyle=dynamic
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
 [Files]
-Source: "..\runtime\*"; DestDir: "{app}/NuclearRT/runtime"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "..\exporter\bin\Release\net9.0-windows\publish\win-x64\*"; DestDir: "{app}/NuclearRT/exporter"; Flags: ignoreversion recursesubdirs createallsubdirs
-Source: "..\plugin\nuclearrt.bld"; DestDir: "{app}"; Flags: ignoreversion
-; NOTE: Don't use "Flags: ignoreversion" on any shared system files
+Source: "..\runtime\*"; DestDir: "{app}/Data/Runtime/NuclearRT/runtime"; Flags: ignoreversion recursesubdirs createallsubdirs;
+Source: "..\exporter\bin\Release\net9.0-windows\publish\win-x64\*"; DestDir: "{app}/Data/Runtime/NuclearRT/exporter"; Flags: ignoreversion recursesubdirs createallsubdirs; Excludes: "*.pdb";
+Source: "..\plugin\nuclearrt.bld"; DestDir: "{app}/Data/Runtime"; Flags: ignoreversion;
+Source: "..\extension\MFX\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs;
 
+; NOTE: Don't use "Flags: ignoreversion" on any shared system files
