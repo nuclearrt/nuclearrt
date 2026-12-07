@@ -1,0 +1,296 @@
+using System.Diagnostics;
+using System.IO.Compression;
+
+string[] allSteps = ["toolchain", "exporter", "plugin", "extension", "installer"];
+
+string version = null;
+for (int i = 0; i < args.Length; i++)
+{
+	string arg = args[i];
+
+	if (arg == "--version")
+	{
+		if (++i >= args.Length) return Fail("--version needs a value");
+		version = args[i];
+	}
+}
+
+string root = FindRepoRoot();
+var sw = Stopwatch.StartNew();
+
+try
+{
+	foreach (string step in allSteps)
+	{
+		Header(step);
+		switch (step)
+		{
+			case "toolchain": await Toolchain.Setup(Path.Combine(root, "setup", "toolchain")); break;
+			case "exporter": BuildExporter(); break;
+			case "plugin": BuildPlugin(); break;
+			case "extension": BuildExtension(); break;
+			case "installer": BuildInstaller(); break;
+		}
+	}
+}
+catch (Exception e)
+{
+	return Fail(e.Message);
+}
+
+Console.ForegroundColor = ConsoleColor.Green;
+Console.WriteLine($"\nDone in {sw.Elapsed:mm\\:ss}.");
+Console.ResetColor();
+
+return 0;
+
+void BuildExporter()
+{
+	string publishDir = Path.Combine(root, "exporter", "bin", "Release", "net9.0-windows", "publish", "win-x64");
+	if (Directory.Exists(publishDir)) Directory.Delete(publishDir, true);
+
+	Run("dotnet", ["publish", Path.Combine(root, "exporter", "exporter.csproj"),
+		"-c", "Release", "-p:PublishProfile=FolderProfile", "--nologo"], root);
+}
+
+void BuildPlugin() =>
+	MSBuild(Path.Combine(root, "plugin", "MMF2BuilderDll.vcxproj"), "Release");
+
+void BuildExtension()
+{
+	string project = Path.Combine(root, "extension", "nSDK Template.vcxproj");
+	MSBuild(project, "Release Unicode");
+	MSBuild(project, "Runtime Unicode");
+}
+
+void BuildInstaller()
+{
+	List<string> isccArgs = ["/Q"];
+	if (version != null) isccArgs.Add($"/DMyAppVersion={version}");
+	isccArgs.Add(Path.Combine(root, "setup", "installer.iss"));
+	Run(Tools.FindIscc(), isccArgs, Path.Combine(root, "setup"));
+	Console.WriteLine($"Installer written to {Path.Combine(root, "setup", "Output")}");
+}
+
+void MSBuild(string project, string configuration) =>
+	Run(Tools.FindMSBuild(), [project, $"/p:Configuration={configuration}", "/p:Platform=Win32",
+		"/m", "/nologo", "/v:minimal", "/restore"], Path.GetDirectoryName(project)!);
+
+static string FindRepoRoot()
+{
+	foreach (string start in new[] { Environment.CurrentDirectory, AppContext.BaseDirectory })
+	{
+		for (var dir = new DirectoryInfo(start); dir != null; dir = dir.Parent)
+		{
+			if (Directory.Exists(Path.Combine(dir.FullName, "runtime"))
+				&& Directory.Exists(Path.Combine(dir.FullName, "exporter")))
+				return dir.FullName;
+		}
+	}
+	throw new Exception("could not find the repository root");
+}
+
+static void Header(string step)
+{
+	Console.ForegroundColor = ConsoleColor.Cyan;
+	Console.WriteLine($"\n==> {step}");
+	Console.ResetColor();
+}
+
+static int Fail(string message)
+{
+	Console.ForegroundColor = ConsoleColor.Red;
+	Console.Error.WriteLine($"error: {message}");
+	Console.ResetColor();
+	return 1;
+}
+
+static void Run(string exe, IEnumerable<string> arguments, string workingDir)
+{
+	var psi = new ProcessStartInfo(exe) { WorkingDirectory = workingDir, UseShellExecute = false };
+	foreach (string a in arguments) psi.ArgumentList.Add(a);
+
+	Console.ForegroundColor = ConsoleColor.DarkGray;
+	Console.WriteLine($"> {Path.GetFileName(exe)} {string.Join(' ', psi.ArgumentList.Select(a => a.Contains(' ') ? $"\"{a}\"" : a))}");
+	Console.ResetColor();
+
+	using var process = Process.Start(psi) ?? throw new Exception($"failed to start {exe}");
+	process.WaitForExit();
+	if (process.ExitCode != 0)
+		throw new Exception($"{Path.GetFileName(exe)} exited with code {process.ExitCode}");
+}
+
+static class Tools
+{
+	public static string FindMSBuild()
+	{
+		string vswhere = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86),
+			"Microsoft Visual Studio", "Installer", "vswhere.exe");
+		if (File.Exists(vswhere))
+		{
+			var psi = new ProcessStartInfo(vswhere) { RedirectStandardOutput = true, UseShellExecute = false };
+			foreach (string a in new[] { "-latest", "-prerelease", "-products", "*",
+				"-requires", "Microsoft.Component.MSBuild", "-find", @"MSBuild\**\Bin\MSBuild.exe" })
+				psi.ArgumentList.Add(a);
+			using var p = Process.Start(psi)!;
+			string? path = p.StandardOutput.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).FirstOrDefault();
+			p.WaitForExit();
+			if (path != null && File.Exists(path)) return path;
+		}
+		return FindOnPath("MSBuild.exe") ?? throw new Exception(
+			"MSBuild not found. Install Visual Studio with the \"Desktop development with C++\" workload.");
+	}
+
+	public static string FindIscc()
+	{
+		string[] candidates =
+		[
+			Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.ProgramFilesX86), "Inno Setup 6", "ISCC.exe"),
+			Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Programs", "Inno Setup 6", "ISCC.exe"),
+		];
+		return candidates.FirstOrDefault(File.Exists) ?? FindOnPath("ISCC.exe")
+			?? throw new Exception("Inno Setup not found.");
+	}
+
+	static string? FindOnPath(string exe) =>
+		(Environment.GetEnvironmentVariable("PATH") ?? "").Split(Path.PathSeparator)
+			.Select(dir => Path.Combine(dir.Trim('"'), exe)).FirstOrDefault(File.Exists);
+}
+
+static class Toolchain
+{
+	const string ZigVersion = "0.17.1";
+	const string CMakeVersion = "4.5.1";
+	const string NinjaVersion = "1.13.2";
+
+	public static async Task Setup(string dir)
+	{
+		await Ensure("Zig", ZigVersion, Path.Combine(dir, "zig"), "zig.exe", ["version"],
+			$"https://ziglang.org/download/{ZigVersion}/zig-x86_64-windows-{ZigVersion}.zip", stripRoot: true,
+			keep: name => name.StartsWith("zig-", StringComparison.OrdinalIgnoreCase)
+				&& (name.EndsWith(".cmd", StringComparison.OrdinalIgnoreCase) || name.EndsWith(".cmake", StringComparison.OrdinalIgnoreCase)));
+
+		await Ensure("CMake", CMakeVersion, Path.Combine(dir, "cmake"), Path.Combine("bin", "cmake.exe"), ["--version"],
+			$"https://github.com/Kitware/CMake/releases/download/v{CMakeVersion}/cmake-{CMakeVersion}-windows-x86_64.zip", stripRoot: true);
+
+		await Ensure("Ninja", NinjaVersion, Path.Combine(dir, "ninja"), "ninja.exe", ["--version"],
+			$"https://github.com/ninja-build/ninja/releases/download/v{NinjaVersion}/ninja-win.zip", stripRoot: false);
+	}
+
+	static async Task Ensure(string name, string version, string dir, string exe, string[] versionArgs,
+		string url, bool stripRoot, Func<string, bool>? keep = null)
+	{
+		string exePath = Path.Combine(dir, exe);
+		string? installed = File.Exists(exePath) ? GetVersionOutput(exePath, versionArgs) : null;
+		if (installed != null && installed.Contains(version))
+		{
+			Console.WriteLine($"{name} {version} already present");
+			return;
+		}
+
+		Console.WriteLine(installed == null
+			? $"{name} missing, downloading {version}"
+			: $"{name} is the wrong version ({installed.Split('\n')[0].Trim()}), replacing with {version}");
+
+		Clean(dir, keep);
+		string zipPath = Path.Combine(Path.GetTempPath(), $"nuclearrt-{name.ToLowerInvariant()}-{version}.zip");
+		try
+		{
+			await Download(url, zipPath);
+			Console.WriteLine($"Extracting to {dir}");
+			Extract(zipPath, dir, stripRoot);
+		}
+		finally
+		{
+			File.Delete(zipPath);
+		}
+
+		if (!File.Exists(exePath))
+			throw new Exception($"{name} archive did not contain {exe}");
+	}
+
+	static void Clean(string dir, Func<string, bool>? keep)
+	{
+		if (!Directory.Exists(dir)) return;
+		foreach (string file in Directory.GetFiles(dir))
+			if (keep == null || !keep(Path.GetFileName(file))) File.Delete(file);
+		foreach (string sub in Directory.GetDirectories(dir))
+			Directory.Delete(sub, true);
+	}
+
+	static async Task Download(string url, string destination)
+	{
+		Console.WriteLine($"GET {url}");
+		using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(30) };
+		http.DefaultRequestHeaders.UserAgent.ParseAdd("nuclearrt-builder");
+		
+		using var response = await http.GetAsync(url, HttpCompletionOption.ResponseHeadersRead);
+
+		if (!response.IsSuccessStatusCode)
+			throw new Exception($"download failed: {(int)response.StatusCode} {response.ReasonPhrase} ({url})");
+
+		long? total = response.Content.Headers.ContentLength;
+		await using var source = await response.Content.ReadAsStreamAsync();
+		await using var target = File.Create(destination);
+		var buffer = new byte[1 << 16];
+		long done = 0;
+		int lastPercent = -1, read;
+		while ((read = await source.ReadAsync(buffer)) > 0)
+		{
+			await target.WriteAsync(buffer.AsMemory(0, read));
+			done += read;
+			if (total is > 0 && (int)(done * 100 / total.Value) is var percent && percent != lastPercent)
+			{
+				lastPercent = percent;
+				Console.Write($"\r  {done / 1048576} / {total.Value / 1048576} MiB ({percent}%)");
+			}
+		}
+		Console.WriteLine();
+	}
+
+	static void Extract(string zipPath, string dir, bool stripRoot)
+	{
+		using var zip = ZipFile.OpenRead(zipPath);
+		string fullDir = Path.GetFullPath(dir) + Path.DirectorySeparatorChar;
+		foreach (var entry in zip.Entries)
+		{
+			string relative = entry.FullName.Replace('\\', '/');
+			if (stripRoot)
+			{
+				int slash = relative.IndexOf('/');
+				if (slash < 0) continue;
+				relative = relative[(slash + 1)..];
+			}
+			if (relative.Length == 0) continue;
+
+			string target = Path.GetFullPath(Path.Combine(dir, relative));
+			if (!target.StartsWith(fullDir, StringComparison.OrdinalIgnoreCase))
+				throw new Exception($"archive entry escapes target directory: {entry.FullName}");
+
+			if (relative.EndsWith('/'))
+			{
+				Directory.CreateDirectory(target);
+				continue;
+			}
+			Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+			entry.ExtractToFile(target, overwrite: true);
+		}
+	}
+
+	static string? GetVersionOutput(string exe, string[] args)
+	{
+		try
+		{
+			var psi = new ProcessStartInfo(exe) { RedirectStandardOutput = true, RedirectStandardError = true, UseShellExecute = false };
+			foreach (string a in args) psi.ArgumentList.Add(a);
+			using var p = Process.Start(psi)!;
+			string output = p.StandardOutput.ReadToEnd() + p.StandardError.ReadToEnd();
+			p.WaitForExit();
+			return output.Trim();
+		}
+		catch
+		{
+			return "unknown";
+		}
+	}
+}
