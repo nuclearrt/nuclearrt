@@ -14,11 +14,11 @@ public class AnimationSequenceAction : ActionBase
 		string sequenceValue = "";
 		if (eventBase.Items[0].Loader is Short shortLoader)
 		{
-			sequenceValue = shortLoader.Value.ToString();
+			sequenceValue = $"CValue({shortLoader.Value})";
 		}
 		else if (eventBase.Items[0].Loader is ExpressionParameter expressionParameter)
 		{
-			sequenceValue = ExpressionConverter.ConvertExpression(expressionParameter, eventBase) + ".GetIntValue()";
+			sequenceValue = ExpressionConverter.ConvertExpression(expressionParameter, eventBase);
 		}
 
 		result.AppendLine($"for (ObjectIterator it({GetSelector(eventBase.ObjectInfo, eventBase.ObjectType)}); !it.end(); ++it) {{");

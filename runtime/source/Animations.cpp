@@ -132,8 +132,8 @@ void Animations::Stop() {
 	started = false;
 }
 
-void Animations::SetCurrentSequenceIndex(int index) {
-	RequestedSequenceIndex = index;
+void Animations::SetCurrentSequenceIndex(const CValue& index) {
+	RequestedSequenceIndex = index.GetIntValue();
 	lastSequenceOverIndex = -1;
 	int resolvedSequenceIndex = ResolveSequenceIndex(RequestedSequenceIndex);
 	if (resolvedSequenceIndex == CurrentSequenceIndex) {

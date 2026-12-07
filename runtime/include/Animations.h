@@ -37,7 +37,7 @@ public:
 	void Start();
 	void Stop();
 
-	void SetCurrentSequenceIndex(int index);
+	void SetCurrentSequenceIndex(const CValue& index);
 	void SetCurrentDirectionMask(int directionMask);
 	void SetCurrentDirection(int index);
 
