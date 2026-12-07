@@ -459,7 +459,7 @@ public class ObjectInfoExporter : BaseExporter
 				else if (movement.Loader is MovementPath pathMovement)
 				{
 					result.Append($", {pathMovement.MinimumSpeed}, {pathMovement.MaximumSpeed}, {pathMovement.Loop}, {pathMovement.RepositionAtEnd}, {pathMovement.ReverseAtEnd}, ");
-					result.Append($"std::vector<PathNode>{{{string.Join(",", pathMovement.Steps.Select(node => $"PathNode({node.Speed}, {node.Direction}, {node.DestinationX}, {node.DestinationY})"))}}}");
+					result.Append($"std::vector<PathNode>{{{string.Join(",", pathMovement.Steps.Select(node => $"PathNode({node.Speed}, {node.Direction}, {node.DestinationX}, {node.DestinationY}, {node.Pause}, \"{SanitizeString(GetPathStepName(node))}\")"))}}}");
 				}
 
 				result.Append(")");
@@ -491,5 +491,14 @@ public class ObjectInfoExporter : BaseExporter
 		result.Append(")");
 
 		return result.ToString();
+	}
+
+	// TODO: this should be in ctfak
+	private static string GetPathStepName(MovementStep step)
+	{
+		if (step.Data == null || step.Data.Length == 0) return "";
+		string name = Settings.Unicode ? Encoding.Unicode.GetString(step.Data) : Encoding.Latin1.GetString(step.Data);
+		int end = name.IndexOf('\0');
+		return end >= 0 ? name[..end] : name;
 	}
 }

@@ -3,6 +3,7 @@
 #include <unordered_map>
 #include <memory>
 #include <vector>
+#include <string>
 
 #include "ObjectInstance.h"
 #include "Application.h"
@@ -60,6 +61,10 @@ public:
 	virtual void Start() {}
 	virtual void Stop() {}
 	virtual void Update(float deltaTime) {}
+
+	virtual bool HasReachedNode() { return false; }
+	virtual bool HasReachedNodeNamed(const CValue& name) { return false; }
+	virtual bool HasReachedEndOfPath() { return false; }
 
 	int GetCosinus32(int direction) {
 		return Cosinus32[direction & 31];
