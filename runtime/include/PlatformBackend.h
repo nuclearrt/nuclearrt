@@ -28,6 +28,7 @@ public:
 	virtual float GetTimeDelta() { return 0.0f; }
 	virtual void Delay(unsigned int ms) {}
 
+	virtual void SetWindowTitle(const std::string& title) {}
 	virtual void SetFullscreen(bool fullscreen) {}
 
 	//Pak file stuff, maybe move to application class? - shish

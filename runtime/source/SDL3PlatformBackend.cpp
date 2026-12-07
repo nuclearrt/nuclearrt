@@ -156,6 +156,11 @@ std::string SDL3PlatformBackend::GetAppPath()
 #endif
 }
 
+void SDL3PlatformBackend::SetWindowTitle(const std::string& title)
+{
+	SDL_SetWindowTitle(backend->GetGraphics()->GetSDLWindow(), title.c_str());
+}
+
 void SDL3PlatformBackend::SetFullscreen(bool fullscreen)
 {
 	SDL_SetWindowFullscreen(backend->GetGraphics()->GetSDLWindow(), fullscreen);

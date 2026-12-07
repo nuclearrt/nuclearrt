@@ -30,6 +30,7 @@ public:
 
 	bool IsWindowFocused() const { return windowFocused; }
 
+	void SetWindowTitle(const std::string& title) override;
 	void SetFullscreen(bool fullscreen) override;
 
 	void Log(std::string text) override;

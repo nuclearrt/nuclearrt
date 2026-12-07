@@ -21,9 +21,6 @@ public class FrameExporter : BaseExporter
 
 	public override void Export()
 	{
-		var frameFactoryCppPath = Path.Combine(RuntimeBasePath.FullName, "source", "FrameFactory.template.cpp");
-
-		// read templates
 		var frameHeaderTemplate = File.ReadAllText(Path.Combine(RuntimeBasePath.FullName, "include", "Frame.template.h"));
 		var frameCppTemplate = File.ReadAllText(Path.Combine(RuntimeBasePath.FullName, "source", "Frame.template.cpp"));
 		var frameFactoryCppTemplate = File.ReadAllText(Path.Combine(RuntimeBasePath.FullName, "source", "FrameFactory.template.cpp"));
@@ -36,11 +33,8 @@ public class FrameExporter : BaseExporter
 			Logger.Log($"Exporting frame {GameData.Frames[i].name} ({i + 1}/{GameData.Frames.Count})...");
 			_exporter.CurrentFrame = i;
 
-			var frameHeader = frameHeaderTemplate.Replace("{{ FRAME_INDEX }}", i.ToString());
-			var frameCpp = frameCppTemplate.Replace("{{ FRAME_INDEX }}", i.ToString());
-
-			frameCpp = ProcessFrameTemplate(frameCpp, i);
-			frameHeader = ProcessFrameHeader(frameHeader, i);
+			var frameCpp = ProcessFrameTemplate(frameCppTemplate, i);
+			var frameHeader = ProcessFrameHeader(frameHeaderTemplate, i);
 
 			// write frame files
 			SaveFile(Path.Combine(OutputPath.FullName, "include", $"GeneratedFrame{i}.h"), frameHeader);
@@ -72,6 +66,7 @@ public class FrameExporter : BaseExporter
 		frameCpp = frameCpp.Replace("{{ FRAME_NAME }}", SanitizeString(frame.name));
 		frameCpp = frameCpp.Replace("{{ FRAME_WIDTH }}", frame.width.ToString());
 		frameCpp = frameCpp.Replace("{{ FRAME_HEIGHT }}", frame.height.ToString());
+		frameCpp = frameCpp.Replace("{{ FRAME_FLAGS }}", $"0x{frame.flags.flag:X8}");
 		frameCpp = frameCpp.Replace("{{ FRAME_BACKGROUND_COLOR }}", ColorToRGB(frame.background).ToString());
 
 		frameCpp = frameCpp.Replace("{{ FRAME_TRANSITIONS }}", BuildTransitions(frame));

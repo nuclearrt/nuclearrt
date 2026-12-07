@@ -15,6 +15,8 @@
 #include "Timer.h"
 #include "Transition.h"
 
+#define FRAME_FLAG_DISPLAY_FRAME_NAME 0x00000001
+
 class Frame {
 public:
 	Frame() = default;
@@ -32,6 +34,8 @@ public:
 	int Height = 0;
 
 	int BackgroundColor = 0;
+
+	int Flags = 0;
 
 	std::shared_ptr<TransitionData> FadeIn;
 	std::shared_ptr<TransitionData> FadeOut;

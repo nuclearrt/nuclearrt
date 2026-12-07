@@ -175,6 +175,11 @@ void SDL2PlatformBackend::Delay(unsigned int ms)
     SDL_Delay(ms);
 }
 
+void SDL2PlatformBackend::SetWindowTitle(const std::string& title)
+{
+	SDL_SetWindowTitle(backend->GetGraphics()->GetSDLWindow(), title.c_str());
+}
+
 void SDL2PlatformBackend::SetFullscreen(bool fullscreen)
 {
 	SDL_SetWindowFullscreen(backend->GetGraphics()->GetSDLWindow(), fullscreen);

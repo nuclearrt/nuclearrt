@@ -296,6 +296,11 @@ void Application::LoadFrame(int frameIndex)
 		backend->audio->LoadSound(sound);
 	}
 
+	if (currentFrame->Flags & FRAME_FLAG_DISPLAY_FRAME_NAME)
+		backend->platform->SetWindowTitle(appData->GetAppName() + " - " + currentFrame->Name);
+	else
+		backend->platform->SetWindowTitle(appData->GetAppName());
+
 	pendingFadeIn = currentFrame->FadeIn != nullptr && backend->graphics->SupportsTransitions();
 
 	backend->platform->Log("Loaded frame " + std::to_string(frameIndex));
