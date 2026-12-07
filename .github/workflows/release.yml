@@ -1,0 +1,54 @@
+name: Release
+
+on:
+  push:
+    tags: ['*']
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-2025
+    defaults:
+      run:
+        working-directory: NuclearRT
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          path: NuclearRT
+
+      - name: Fetch nSDK
+        uses: actions/checkout@v4
+        with:
+          repository: nasiratif/nSDK
+          path: nSDK
+          ref: db632034151f3faa463d4c9185f5870356f75475
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '9.0.x'
+
+      - name: Build
+        shell: pwsh
+        run: |
+          $version = "${{ github.ref_name }}" -replace '^v', ''
+          dotnet run --project builder -c Release -- --version $version
+
+      - name: Publish release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = "${{ github.ref_name }}"
+          $files = Get-ChildItem setup/Output/*.exe | ForEach-Object FullName
+          $prerelease = $tag -like '*-rc*'
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag $files --clobber
+            gh release edit $tag "--prerelease=$($prerelease.ToString().ToLower())"
+          } else {
+            $extra = if ($prerelease) { @('--prerelease') } else { @() }
+            gh release create $tag $files --title $tag --generate-notes @extra
+          }
