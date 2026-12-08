@@ -198,7 +198,6 @@ static class Toolchain
 
 		"emsdk/upstream/emscripten/test",
 		"emsdk/upstream/emscripten/docs",
-		"emsdk/upstream/emscripten/media",
 
 		"emsdk/node/*/node_modules",
 
