@@ -4,6 +4,7 @@
 
 #include "GraphicsBackend.h"
 
+#include <string>
 #include <vector>
 #include <unordered_map>
 #include <set>
@@ -31,6 +32,9 @@ struct EffectShader {
 	GLint texLoc = -1;
 	GLint colorLoc = -1;
 	GLint bgLoc = -1;
+	GLint pixelWidthLoc = -1;
+	GLint pixelHeightLoc = -1;
+	std::unordered_map<std::string, GLint> paramLocs;
 };
 
 class SDL3Backend;

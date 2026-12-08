@@ -1106,18 +1106,22 @@ void SDL3GraphicsBackend::ApplyEffectParameters(EffectInstance *effectInstance, 
 			colorLoc = shader->colorLoc;
 			bgLoc = shader->bgLoc;
 
-			GLint pixelWidthLoc = glGetUniformLocation(shader->program, "fPixelWidth");
-			GLint pixelHeightLoc = glGetUniformLocation(shader->program, "fPixelHeight");
-			if (pixelWidthLoc >= 0)
-				glUniform1f(pixelWidthLoc, 1.0f / textureWidth);
-			if (pixelHeightLoc >= 0)
-				glUniform1f(pixelHeightLoc, 1.0f / textureHeight);
+			if (shader->pixelWidthLoc >= 0)
+				glUniform1f(shader->pixelWidthLoc, 1.0f / textureWidth);
+			if (shader->pixelHeightLoc >= 0)
+				glUniform1f(shader->pixelHeightLoc, 1.0f / textureHeight);
 
 			for (auto &param : effectInstance->Parameters)
 			{
-				GLint loc = glGetUniformLocation(shader->program, param.Name.c_str());
-				if (loc < 0) // auto-translated shaders suffix parameters whose names are reserved in GLSL
-					loc = glGetUniformLocation(shader->program, (param.Name + "_").c_str());
+				auto locIt = shader->paramLocs.find(param.Name);
+				if (locIt == shader->paramLocs.end())
+				{
+					GLint found = glGetUniformLocation(shader->program, param.Name.c_str());
+					if (found < 0) // auto-translated shaders suffix parameters whose names are reserved in GLSL
+						found = glGetUniformLocation(shader->program, (param.Name + "_").c_str());
+					locIt = shader->paramLocs.emplace(param.Name, found).first;
+				}
+				GLint loc = locIt->second;
 				if (loc < 0)
 					continue;
 				if (param.Type == 0)
@@ -1391,6 +1395,8 @@ EffectShader *SDL3GraphicsBackend::LoadShader(const std::string &name, const std
 	shader.texLoc = glGetUniformLocation(program, "uTexture");
 	shader.colorLoc = glGetUniformLocation(program, "uColor");
 	shader.bgLoc = glGetUniformLocation(program, "bkd");
+	shader.pixelWidthLoc = glGetUniformLocation(program, "fPixelWidth");
+	shader.pixelHeightLoc = glGetUniformLocation(program, "fPixelHeight");
 
 	auto inserted = thirdPartyShaders.emplace(name, shader);
 	return &inserted.first->second;
