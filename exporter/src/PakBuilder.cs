@@ -3,10 +3,8 @@ using System.Drawing.Imaging;
 using System.Drawing.Text;
 using System.Runtime.InteropServices;
 using CTFAK.EXE;
-using CTFAK.FileReaders;
 using CTFAK.Memory;
 using CTFAK.Utils;
-using System.Threading.Tasks;
 
 using static CollisionMaskBuilder;
 
@@ -20,8 +18,8 @@ public class PakBuilder
 
 	void BuildMainPak(CCNFileReader ccnReader, MFAFileReader mfaReader, DirectoryInfo outputPath)
 	{
-		var gameData = ccnReader.getGameData();
-		var mfaData = mfaReader.getMfaData();
+		var gameData = ccnReader.Data;
+		var mfaData = mfaReader.Data;
 
 		string curHash = GetMainBankHash(ccnReader, mfaReader);
 
@@ -44,7 +42,7 @@ public class PakBuilder
 
 		PakFile mainPak = new PakFile();
 
-		var imageEntries = new PakEntry[(gameData.Images.Items.Count)];
+		var imageEntries = new PakEntry[gameData.Images.Items.Count];
 		var MaskEntries = new PakEntry[gameData.Images.Items.Count];
 
 		var options = new ParallelOptions
@@ -58,7 +56,7 @@ public class PakBuilder
 			// generate an image entry
 			var imageEntry = new PakEntry { Path = $"images/{image.Handle}.rgba" };
 
-			Bitmap imagebitmap = image.bitmap;
+			Bitmap imagebitmap = image.Bitmap;
 			byte[] imageRawData = new byte[imagebitmap.Width * imagebitmap.Height * 4];
 			BitmapData bitmapData = imagebitmap.LockBits(new Rectangle(0, 0, imagebitmap.Width, imagebitmap.Height), ImageLockMode.ReadOnly, PixelFormat.Format32bppArgb);
 			Marshal.Copy(bitmapData.Scan0, imageRawData, 0, imageRawData.Length);
@@ -153,7 +151,7 @@ public class PakBuilder
 
 	public string GetMainBankHash(CCNFileReader ccnReader, MFAFileReader mfaReader)
 	{
-		var gameData = ccnReader.getGameData();
+		var gameData = ccnReader.Data;
 		string hash = "";
 
 		hash += gameData.Images.bankHash;

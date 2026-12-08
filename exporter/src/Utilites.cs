@@ -1,13 +1,7 @@
 using CTFAK.CCN.Chunks.Frame;
-using CTFAK.FileReaders;
 
 public static class Utilities
 {
-	public static string GetObjectName(IFileReader reader, int objectInfo)
-	{
-		return reader.getGameData().frameitems[objectInfo].name;
-	}
-
 	public static Quailifer? FindFrameQualifier(int frameIndex, int mfaObjectInfoHandle, int systemQualifier)
 	{
 		Quailifer? quailifer = Exporter.Instance.GameData.Frames[frameIndex].events.QualifiersList.Find(q => q.ObjectInfo == mfaObjectInfoHandle);

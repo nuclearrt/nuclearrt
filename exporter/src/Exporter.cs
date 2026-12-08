@@ -24,8 +24,8 @@ public class Exporter
 	private readonly ExtensionFolderExporter _extensionFolderExporter;
 	private readonly IconExporter _iconExporter;
 
-	public GameData GameData => _ccnReader.getGameData();
-	public MFAData MfaData => (_mfaReader as MFAFileReader).mfa;
+	public GameData GameData => (_ccnReader as CCNFileReader).Data;
+	public MFAData MfaData => (_mfaReader as MFAFileReader).Data;
 	public DirectoryInfo RuntimeBasePath => _runtimeBasePath;
 	public DirectoryInfo OutputPath => _outputPath;
 	public ProjectConfig Config => _config;

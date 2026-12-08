@@ -43,7 +43,7 @@ public class IconExporter : BaseExporter
 
 		foreach (var icon in possibleIcons)
 		{
-			icon.bitmap.Save(Path.Combine(OutputPath.FullName, "icons", "raw", $"{icon.Width}.png"));
+			icon.Bitmap.Save(Path.Combine(OutputPath.FullName, "icons", "raw", $"{icon.Width}.png"));
 		}
 	}
 
