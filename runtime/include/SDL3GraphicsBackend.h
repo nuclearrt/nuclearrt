@@ -4,6 +4,7 @@
 
 #include "GraphicsBackend.h"
 
+#include <cstdint>
 #include <string>
 #include <vector>
 #include <unordered_map>
@@ -24,6 +25,13 @@ struct GLTexture {
 	GLuint textureId = 0;
 	int width = 0;
 	int height = 0;
+};
+
+struct QuadVertex {
+	float x, y;
+	float u, v;
+	uint8_t r, g, b, a;
+	float inkEffect;
 };
 
 struct EffectShader {
@@ -115,9 +123,25 @@ private:
 	enum BlendMode { BLEND_UNKNOWN = -1, BLEND_NORMAL = 0, BLEND_ADD = 1, BLEND_SUBTRACT = 2 };
 	BlendMode desiredBlend = BLEND_NORMAL;
 	BlendMode currentBlend = BLEND_UNKNOWN;
-	bool quadBuffersBound = false;
+	enum BoundVertexArray { VA_NONE, VA_QUAD, VA_BATCH };
+	BoundVertexArray boundVertexArray = VA_NONE;
 	static BlendMode BlendModeForEffect(int effect);
-	void ApplyDrawState();
+	void ApplyDrawState(BoundVertexArray vertexArray = VA_QUAD);
+	void SetupQuadVertexAttributes();
+	void WriteUnitQuad(QuadVertex* out, float u0, float v0, float u1, float v1);
+
+	static const int MAX_BATCH_QUADS = 4096;
+	GLuint batchVAO = 0;
+	GLuint batchVBO = 0;
+	GLuint batchEBO = 0;
+	std::vector<QuadVertex> batchVertices;
+	int batchQuadCount = 0;
+	GLuint batchTexture = 0;
+	BlendMode batchBlend = BLEND_NORMAL;
+	int drawCallCount = 0;
+	int quadCount = 0;
+	void FlushBatch();
+	void BatchTexturedQuad(GLuint texture, int effect, float x, float y, float w, float h, float angle, float pivotX, float pivotY, int rgbCoefficient, unsigned char effectParameter);
 
 	GLuint colorShaderProgram = 0;
 	GLint colorShaderMVPLoc = -1;
