@@ -178,6 +178,62 @@ static class Toolchain
 			$"https://github.com/ninja-build/ninja/releases/download/v{NinjaVersion}/ninja-win.zip", stripRoot: false);
 
 		await EnsureEmsdk(Path.Combine(dir, "emsdk"));
+
+		Prune(dir);
+	}
+
+	static readonly string[] Unused =
+	[
+		"emsdk/upstream/bin/clang-dxc.exe",
+		"emsdk/upstream/bin/wasm32-clang.exe",
+		"emsdk/upstream/bin/wasm32-clang++.exe",
+		"emsdk/upstream/bin/wasm32-wasi-clang.exe",
+		"emsdk/upstream/bin/wasm32-wasi-clang++.exe",
+		"emsdk/upstream/bin/lld.exe",
+		"emsdk/upstream/bin/clangd.exe",
+		"emsdk/upstream/bin/wasm-fuzz-lattices.exe",
+		"emsdk/upstream/bin/wasm-fuzz-types.exe",
+		"emsdk/upstream/bin/wasm-reduce.exe",
+		"emsdk/upstream/bin/wasm-shell.exe",
+
+		"emsdk/upstream/emscripten/test",
+		"emsdk/upstream/emscripten/docs",
+		"emsdk/upstream/emscripten/media",
+
+		"emsdk/node/*/node_modules",
+
+		"emsdk/.github",
+		"emsdk/.circleci",
+		"emsdk/bazel",
+		"emsdk/docker",
+		"emsdk/test",
+
+		"cmake/doc",
+		"cmake/man",
+		"cmake/share/*/Help",
+		"cmake/bin/cmake-gui.exe",
+		"cmake/bin/cpack.exe",
+		"cmake/bin/ctest.exe",
+	];
+
+	static void Prune(string dir)
+	{
+		foreach (string pattern in Unused)
+		{
+			IEnumerable<string> paths = [dir];
+			foreach (string segment in pattern.Split('/'))
+				paths = segment == "*"
+					? paths.Where(Directory.Exists).SelectMany(Directory.GetDirectories)
+					: paths.Select(p => Path.Combine(p, segment));
+
+			foreach (string path in paths)
+			{
+				if (File.Exists(path))
+					File.Delete(path);
+				else if (Directory.Exists(path))
+					Directory.Delete(path, true);
+			}
+		}
 	}
 
 	static async Task EnsureEmsdk(string dir)
