@@ -40,7 +40,7 @@ public class Compiler
 			buildDir.Create();
 
 			CTFAK.Utils.Logger.Log($"Running emcmake cmake to generate the project files...");
-			int cmakeExitCode = RunProcess(GetEmsdkEmcmakeExecutablePath(), GetCMakeExecutablePath() + " ../.. -DCMAKE_BUILD_TYPE=Release -G Ninja", buildDir.FullName);
+			int cmakeExitCode = RunProcess(GetEmsdkEmcmakeExecutablePath(), GetCMakeExecutablePath() + " ../.. " + GetToolchainConfig(true), buildDir.FullName);
 
 			if (cmakeExitCode != 0)
 			{
@@ -135,16 +135,27 @@ public class Compiler
 		return "emcmake";
 	}
 
-	static string GetToolchainConfig()
+	static string GetToolchainConfig(bool isWebBuild = false)
 	{
 		StringBuilder config = new();
 
 		if (IsToolchainComponentInstalled("Ninja"))
 		{
-			config.Append($"-G \"Ninja Multi-Config\" -DCMAKE_CONFIGURATION_TYPES=\"Debug;Release\" -DCMAKE_MAKE_PROGRAM=\"{Path.Combine(GetToolchainDirectory()?.FullName, "ninja", "ninja.exe")}\" ");
+			if (isWebBuild)
+			{
+				config.Append($"-G \"Ninja\" ");
+				config.Append($"-DCMAKE_BUILD_TYPE=\"Release\" ");
+			}
+			else
+			{
+				config.Append($"-G \"Ninja Multi-Config\" ");
+				config.Append($"-DCMAKE_CONFIGURATION_TYPES=\"Debug;Release\" ");
+			}
+
+			config.Append($"-DCMAKE_MAKE_PROGRAM=\"{Path.Combine(GetToolchainDirectory()?.FullName, "ninja", "ninja.exe")}\" ");
 		}
 
-		if (IsToolchainComponentInstalled("Zig"))
+		if (!isWebBuild && IsToolchainComponentInstalled("Zig"))
 		{
 			config.Append($"-DCMAKE_TOOLCHAIN_FILE=\"{Path.Combine(GetToolchainDirectory().FullName, "zig", "zig-toolchain.cmake")}\" ");
 		}
