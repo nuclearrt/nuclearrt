@@ -632,6 +632,8 @@ void SDL3GraphicsBackend::BeginDrawing()
 	}
 
 	currentInkEffect = -1;
+	boundProgram = 0;
+	boundMVPLoc = -1;
 
 	// resize render target if needed
 	logicalRenderWidth = std::min(Application::Instance().GetAppData()->GetWindowWidth(), Application::Instance().GetCurrentFrame()->Width);
@@ -960,8 +962,7 @@ void SDL3GraphicsBackend::UseEffectShader(int effect)
 		effect = 0;
 	}
 
-	if (currentInkEffect < 0) // third party shader
-		glUseProgram(defaultShader.program);
+	UseProgram(defaultShader.program, defaultShader.mvpLoc);
 
 	if (currentInkEffect != effect)
 	{
@@ -971,6 +972,16 @@ void SDL3GraphicsBackend::UseEffectShader(int effect)
 		}
 		currentInkEffect = effect;
 	}
+}
+
+void SDL3GraphicsBackend::UseProgram(GLuint program, GLint mvpLoc)
+{
+	if (program != boundProgram)
+	{
+		glUseProgram(program);
+		boundProgram = program;
+	}
+	boundMVPLoc = mvpLoc;
 }
 
 void SDL3GraphicsBackend::CreateRenderTarget(int width, int height)
@@ -1089,8 +1100,7 @@ void SDL3GraphicsBackend::ApplyEffectParameters(EffectInstance *effectInstance, 
 		EffectShader *shader = LoadShader(effectInstance->filename);
 		if (shader != nullptr)
 		{
-			glUseProgram(shader->program);
-			currentInkEffect = -1;
+			UseProgram(shader->program, shader->mvpLoc);
 			program = shader->program;
 			texLoc = shader->texLoc;
 			colorLoc = shader->colorLoc;
@@ -1182,42 +1192,7 @@ void SDL3GraphicsBackend::RenderQuad(float x, float y, float w, float h, float a
 		0.0f, 0.0f, -1.0f, 0.0f,
 		2.0f / orthoW * transform[12] - 1.0f, -2.0f / orthoH * transform[13] + 1.0f, 0.0f, 1.0f};
 
-	GLint currentProgram;
-	glGetIntegerv(GL_CURRENT_PROGRAM, &currentProgram);
-
-	GLint mvpLoc = -1;
-	// check effect shaders
-	if (currentInkEffect >= 0 && static_cast<GLuint>(currentProgram) == defaultShader.program)
-	{
-		mvpLoc = defaultShader.mvpLoc;
-	}
-	else if (static_cast<GLuint>(currentProgram) == colorShaderProgram)
-	{
-		mvpLoc = colorShaderMVPLoc;
-	}
-	else if (static_cast<GLuint>(currentProgram) == textureQuickbackdropShaderProgram)
-	{
-		mvpLoc = textureQuickbackdropShaderMVPLoc;
-	}
-	else if (static_cast<GLuint>(currentProgram) == gradientShaderProgram)
-	{
-		mvpLoc = gradientShaderMVPLoc;
-	}
-	else if (transitionShaderProgram != 0 && static_cast<GLuint>(currentProgram) == transitionShaderProgram)
-	{
-		mvpLoc = transitionShaderMVPLoc;
-	}
-	else
-	{
-		for (auto &pair : thirdPartyShaders)
-		{
-			if (pair.second.program == static_cast<GLuint>(currentProgram))
-			{
-				mvpLoc = pair.second.mvpLoc;
-				break;
-			}
-		}
-	}
+	GLint mvpLoc = boundMVPLoc;
 
 	if (mvpLoc != -1)
 	{
@@ -1546,8 +1521,7 @@ void SDL3GraphicsBackend::DrawQuickBackdropShape(int x, int y, int width, int he
 	{
 		if (shape->FillType == 1)
 		{ // Solid Color
-			glUseProgram(colorShaderProgram);
-			currentInkEffect = -1;
+			UseProgram(colorShaderProgram, colorShaderMVPLoc);
 			glUniform4f(colorShaderColorLoc, ((shape->Color1 >> 16) & 0xFF) / 255.0f, ((shape->Color1 >> 8) & 0xFF) / 255.0f, (shape->Color1 & 0xFF) / 255.0f, 1.0f);
 			glUniform1i(colorShaderCircleClipLoc, shape->ShapeType == 3);
 			RenderQuad(quadX, quadY, quadW, quadH);
@@ -1562,8 +1536,7 @@ void SDL3GraphicsBackend::DrawQuickBackdropShape(int x, int y, int width, int he
 			float g2 = ((shape->Color2 >> 8) & 0xFF) / 255.0f;
 			float b2 = (shape->Color2 & 0xFF) / 255.0f;
 
-			glUseProgram(gradientShaderProgram);
-			currentInkEffect = -1;
+			UseProgram(gradientShaderProgram, gradientShaderMVPLoc);
 			glUniform4f(gradientShaderColor1Loc, r1, g1, b1, 1.0f);
 			glUniform4f(gradientShaderColor2Loc, r2, g2, b2, 1.0f);
 			glUniform1i(gradientShaderVerticalLoc, shape->VerticalGradient ? 1 : 0);
@@ -1580,8 +1553,7 @@ void SDL3GraphicsBackend::DrawQuickBackdropShape(int x, int y, int width, int he
 
 			GLTexture &texture = texIt->second;
 
-			glUseProgram(textureQuickbackdropShaderProgram);
-			currentInkEffect = -1;
+			UseProgram(textureQuickbackdropShaderProgram, textureQuickbackdropShaderMVPLoc);
 			glActiveTexture(GL_TEXTURE0);
 			glBindTexture(GL_TEXTURE_2D, texture.textureId);
 			glUniform1i(textureQuickbackdropShaderTextureLoc, 0);
@@ -1701,8 +1673,7 @@ void SDL3GraphicsBackend::DrawCounterBar(int x, int y, Counter *counter)
 		}
 	}
 
-	glUseProgram(gradientShaderProgram);
-	currentInkEffect = -1;
+	UseProgram(gradientShaderProgram, gradientShaderMVPLoc);
 	glUniform4f(gradientShaderColor1Loc, r1, g1, b1, 1.0f);
 	glUniform4f(gradientShaderColor2Loc, r2, g2, b2, 1.0f);
 	glUniform1i(gradientShaderCircleClipLoc, 0);
@@ -2253,8 +2224,7 @@ void SDL3GraphicsBackend::DrawTransitionSurface(int surface, float xDest, float 
 	glViewport(0, 0, renderTargetWidth, renderTargetHeight);
 	drawingLayer = false;
 
-	glUseProgram(transitionShaderProgram);
-	currentInkEffect = -1;
+	UseProgram(transitionShaderProgram, transitionShaderMVPLoc);
 	glUniform1f(transitionShaderAlphaLoc, alpha);
 	glUniform1i(transitionShaderPatternLoc, pattern);
 	glUniform2f(transitionShaderSizeLoc, surfaceWidth, surfaceHeight);

@@ -104,6 +104,10 @@ private:
 	GLint defaultShaderInkEffectLoc = -1;
 	int currentInkEffect = -1;
 
+	GLuint boundProgram = 0;
+	GLint boundMVPLoc = -1;
+	void UseProgram(GLuint program, GLint mvpLoc);
+
 	GLuint colorShaderProgram = 0;
 	GLint colorShaderMVPLoc = -1;
 	GLint colorShaderColorLoc = -1;
