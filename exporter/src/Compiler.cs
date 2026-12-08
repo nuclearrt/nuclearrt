@@ -40,7 +40,7 @@ public class Compiler
 			buildDir.Create();
 
 			CTFAK.Utils.Logger.Log($"Running emcmake cmake to generate the project files...");
-			int cmakeExitCode = RunProcess("cmd.exe", "/c emcmake cmake ../.. -DCMAKE_BUILD_TYPE=Release -G Ninja", Path.Combine(outputPath.FullName, "build", "web"));
+			int cmakeExitCode = RunProcess(GetEmsdkEmcmakeExecutablePath(), GetCMakeExecutablePath() + " ../.. -DCMAKE_BUILD_TYPE=Release -G Ninja", buildDir.FullName);
 
 			if (cmakeExitCode != 0)
 			{
@@ -117,13 +117,22 @@ public class Compiler
 		return process.ExitCode;
 	}
 
-	string GetCMakeExecutablePath()
+	static string GetCMakeExecutablePath()
 	{
 		if (IsToolchainComponentInstalled("CMake"))
 		{
 			return Path.Combine(GetToolchainDirectory()?.FullName ?? string.Empty, "cmake", "bin", "cmake.exe");
 		}
 		return "cmake";
+	}
+
+	static string GetEmsdkEmcmakeExecutablePath()
+	{
+		if (IsToolchainComponentInstalled("Emsdk"))
+		{
+			return Path.Combine(GetToolchainDirectory()?.FullName ?? string.Empty, "emsdk", "upstream", "emscripten", "emcmake.exe");
+		}
+		return "emcmake";
 	}
 
 	static string GetToolchainConfig()

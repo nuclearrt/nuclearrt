@@ -162,6 +162,7 @@ static class Toolchain
 	const string ZigVersion = "0.17.1";
 	const string CMakeVersion = "4.5.1";
 	const string NinjaVersion = "1.13.2";
+	const string EmsdkVersion = "7.0.3";
 
 	public static async Task Setup(string dir)
 	{
@@ -175,6 +176,67 @@ static class Toolchain
 
 		await Ensure("Ninja", NinjaVersion, Path.Combine(dir, "ninja"), "ninja.exe", ["--version"],
 			$"https://github.com/ninja-build/ninja/releases/download/v{NinjaVersion}/ninja-win.zip", stripRoot: false);
+
+		await EnsureEmsdk(Path.Combine(dir, "emsdk"));
+	}
+
+	static async Task EnsureEmsdk(string dir)
+	{
+		string versionFile = Path.Combine(dir, "upstream", "emscripten", "emscripten-version.txt");
+		string? installed = File.Exists(versionFile) ? File.ReadAllText(versionFile).Trim().Trim('"') : null;
+
+		if (installed == EmsdkVersion)
+		{
+			Console.WriteLine($"Emscripten SDK {EmsdkVersion} already present");
+		}
+		else
+		{
+			Console.WriteLine(installed == null
+				? $"Emscripten SDK missing, installing {EmsdkVersion}"
+				: $"Emscripten SDK is the wrong version ({installed}), replacing with {EmsdkVersion}");
+
+			Clean(dir, null);
+			string zipPath = Path.Combine(Path.GetTempPath(), $"nuclearrt-emsdk-{EmsdkVersion}.zip");
+			try
+			{
+				await Download($"https://github.com/emscripten-core/emsdk/archive/refs/tags/{EmsdkVersion}.zip", zipPath);
+				Console.WriteLine($"Extracting to {dir}");
+				Extract(zipPath, dir, stripRoot: true);
+			}
+			finally
+			{
+				File.Delete(zipPath);
+			}
+
+			RunEmsdk(dir, "install", EmsdkVersion);
+			RunEmsdk(dir, "activate", EmsdkVersion);
+
+			string downloads = Path.Combine(dir, "downloads");
+			if (Directory.Exists(downloads)) Directory.Delete(downloads, true);
+
+			File.Delete(Path.Combine(dir, ".emscripten.old"));
+
+			if (!File.Exists(versionFile) || File.ReadAllText(versionFile).Trim().Trim('"') != EmsdkVersion)
+				throw new Exception($"emsdk did not install Emscripten {EmsdkVersion}");
+		}
+	}
+
+	static void RunEmsdk(string dir, params string[] args)
+	{
+		var psi = new ProcessStartInfo("cmd.exe") { WorkingDirectory = dir, UseShellExecute = false };
+		psi.ArgumentList.Add("/c");
+		psi.ArgumentList.Add(Path.Combine(dir, "emsdk.bat"));
+		foreach (string a in args) psi.ArgumentList.Add(a);
+
+		// don't let a separately installed emsdk on this machine leak into ours.
+		foreach (string v in new[] { "EMSDK", "EM_CONFIG", "EM_CACHE", "EMSDK_NODE", "EMSDK_PYTHON" })
+			psi.Environment.Remove(v);
+
+		Console.WriteLine($"> emsdk {string.Join(' ', args)}");
+		using var p = Process.Start(psi)!;
+		p.WaitForExit();
+		if (p.ExitCode != 0)
+			throw new Exception($"emsdk {string.Join(' ', args)} exited with code {p.ExitCode}");
 	}
 
 	static async Task Ensure(string name, string version, string dir, string exe, string[] versionArgs,

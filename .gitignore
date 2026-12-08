@@ -507,6 +507,7 @@ plugin/*.bld
 
 /setup/toolchain/cmake
 /setup/toolchain/ninja
+/setup/toolchain/emsdk
 /setup/toolchain/zig/*
 !/setup/toolchain/zig/zig-*.cmd
 !/setup/toolchain/zig/zig-toolchain.cmake
