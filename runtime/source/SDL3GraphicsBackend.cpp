@@ -74,7 +74,10 @@ void SDL3GraphicsBackend::Initialize() {
 	}
 
 	SDL_GL_MakeCurrent(window, glContext);
+	
+#if !defined(PLATFORM_WEB)
 	SDL_GL_SetSwapInterval(1);
+#endif
 
 #if defined(PLATFORM_IOS)
 	{
