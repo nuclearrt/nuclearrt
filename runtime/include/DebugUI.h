@@ -36,6 +36,7 @@ private:
 	DebugUI& operator=(const DebugUI&) = delete;
 
 	void RenderWindows();
+	void RenderAppWindow();
 	void RenderMetrics();
 	
 	bool enabled = false;

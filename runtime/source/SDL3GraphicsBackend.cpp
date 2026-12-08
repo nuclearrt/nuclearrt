@@ -16,8 +16,6 @@
 #include "lz4.h"
 #ifdef NUCLEAR_DEBUG_UI
 #include "DebugUI.h"
-#include "imgui.h"
-#include <imgui_impl_sdl3.h>
 #endif
 
 void SDL3GraphicsBackend::Initialize() {
@@ -155,104 +153,6 @@ void SDL3GraphicsBackend::Initialize() {
 
 #ifdef NUCLEAR_DEBUG_UI
 	DEBUG_UI.Initialize(window, glContext);
-
-	DEBUG_UI.AddWindow(Application::Instance().GetAppData()->GetAppName(), [this]()
-					   {
-		ImGui::Text("Platform: %s", backend->platform ? backend->platform->GetPlatformName().c_str() : "");
-		ImGui::Text("Assets directory: %s", backend->platform ? backend->platform->GetAssetsDirectory().c_str() : "");
-
-		if (ImGui::CollapsingHeader("Window")) {
-			ImGui::Checkbox("Fit Inside", &Application::Instance().GetAppData()->GetFitInside());
-			ImGui::Checkbox("Resize Display", &Application::Instance().GetAppData()->GetResizeDisplay());
-			ImGui::Checkbox("Dont Center Frame", &Application::Instance().GetAppData()->GetDontCenterFrame());
-		}
-		
-		if(ImGui::CollapsingHeader("Global Variables")) {
-			if (ImGui::CollapsingHeader("Values")) {
-				std::vector<CValue>& altValues = Application::Instance().GetAppData()->GetGlobalValues();
-				for (int i = 0; i < altValues.size(); i++) {
-					if (altValues[i].GetType() == 0) {
-						ImGui::InputInt(("Value " + std::to_string(i)).c_str(), altValues[i].GetIntValuePtr());
-					}
-					else if (altValues[i].GetType() == 1) {
-						ImGui::InputDouble(("Value " + std::to_string(i)).c_str(), altValues[i].GetDoubleValuePtr());
-					}
-				}
-			}
-			if (ImGui::CollapsingHeader("Strings")) {
-				std::vector<std::string>& altStrings = Application::Instance().GetAppData()->GetGlobalStrings();
-				for (int i = 0; i < altStrings.size(); i++) {
-					char buffer[256];
-					strncpy(buffer, altStrings[i].c_str(), sizeof(buffer) - 1);
-					buffer[sizeof(buffer) - 1] = '\0';
-					if (ImGui::InputText(("String " + std::to_string(i)).c_str(), buffer, sizeof(buffer))) {
-						altStrings[i] = buffer;
-					}
-				}
-			}
-		}
-
-		//jump to frame
-		static int frameIndex = 0;
-		ImGui::InputInt("Frame Index", &frameIndex);
-		if (ImGui::Button("Jump to Frame")) {
-			Application::Instance().QueueStateChange(GameState::JumpToFrame, frameIndex);
-		}
-
-		if (ImGui::CollapsingHeader("Current Frame")) {
-			Frame* currentFrame = Application::Instance().GetCurrentFrame().get();
-			ImGui::Text("Current Frame: %s", currentFrame->Name.c_str());
-			ImGui::Text("Current Frame Index: %d", currentFrame->Index);
-
-			if (ImGui::TreeNode("Object Instances")) {
-				int i = 0;
-				for (auto& [handle, instance] : currentFrame->ObjectInstances) {					
-					if (ImGui::TreeNode(std::string(instance->Name + "##" + std::to_string(handle)).c_str())) {
-						ImGui::Text("Handle: %d", handle);
-						ImGui::Text("Position: %d, %d", instance->GetX().GetIntValue(), instance->GetY().GetIntValue());
-						ImGui::Text("Type: %d", instance->Type);
-
-						if (instance->Type == 2)
-						{
-							ImGui::Checkbox("Visible", &((Active*)instance)->Visible);
-						}
-						else if (instance->Type == 3)
-						{
-							ImGui::Checkbox("Visible", &((StringObject*)instance)->Visible);
-							
-							if (ImGui::TreeNode("Paragraphs")) {
-								ImGui::Text("Displayed Text: %s", ((StringObject*)instance)->GetText().GetStringValue().c_str());
-								ImGui::Text("Alterable Text: %s", ((StringObject*)instance)->AlterableText.c_str());
-
-								if (ImGui::TreeNode("Paragraphs")) {
-									for (int i = 0; i < ((StringObject*)instance)->Paragraphs.size(); i++) {
-										ImGui::Text("Paragraph %d: %s", i, ((StringObject*)instance)->Paragraphs[i].Text.c_str());
-									}
-									ImGui::TreePop();
-								}
-
-								ImGui::TreePop();
-							}
-						}
-						else if (instance->Type == 7)
-						{
-							ImGui::Text("Value: %d", ((Counter*)instance)->GetValue().GetIntValue());
-						}
-
-						if (ImGui::TreeNode("Effect")) {
-							ImGui::Text("Effect: %d", instance->Effect);
-							ImGui::Text("Effect Parameter: %d", instance->GetBlendCoefficient().GetIntValue());
-							ImGui::TreePop();
-						}
-
-						ImGui::TreePop();
-					}
-
-					i++;
-				}
-				ImGui::TreePop();
-			}
-		} });
 #endif
 }
 

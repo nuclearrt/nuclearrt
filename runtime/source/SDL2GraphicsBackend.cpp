@@ -17,7 +17,6 @@
 
 #ifdef NUCLEAR_DEBUG_UI
 #include "DebugUI.h"
-#include <imgui_impl_sdl2.h>
 #endif
 
 #ifdef __SWITCH__
