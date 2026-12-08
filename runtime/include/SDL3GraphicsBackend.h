@@ -112,6 +112,13 @@ private:
 	GLint boundMVPLoc = -1;
 	void UseProgram(GLuint program, GLint mvpLoc);
 
+	enum BlendMode { BLEND_UNKNOWN = -1, BLEND_NORMAL = 0, BLEND_ADD = 1, BLEND_SUBTRACT = 2 };
+	BlendMode desiredBlend = BLEND_NORMAL;
+	BlendMode currentBlend = BLEND_UNKNOWN;
+	bool quadBuffersBound = false;
+	static BlendMode BlendModeForEffect(int effect);
+	void ApplyDrawState();
+
 	GLuint colorShaderProgram = 0;
 	GLint colorShaderMVPLoc = -1;
 	GLint colorShaderColorLoc = -1;

@@ -634,6 +634,9 @@ void SDL3GraphicsBackend::BeginDrawing()
 	currentInkEffect = -1;
 	boundProgram = 0;
 	boundMVPLoc = -1;
+	desiredBlend = BLEND_NORMAL;
+	currentBlend = BLEND_UNKNOWN;
+	quadBuffersBound = false;
 
 	// resize render target if needed
 	logicalRenderWidth = std::min(Application::Instance().GetAppData()->GetWindowWidth(), Application::Instance().GetCurrentFrame()->Width);
@@ -709,12 +712,10 @@ void SDL3GraphicsBackend::EndDrawing()
 		0.0f, 0.0f, 0.0f, 0.0f,
 		1.0f, 1.0f, 1.0f, 1.0f,
 		0.0f, 1.0f, 0.0f, 1.0f};
-	glBindBuffer(GL_ARRAY_BUFFER, quadVBO);
+	desiredBlend = BLEND_NORMAL;
+	ApplyDrawState();
 	glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(presentVerts), presentVerts);
-
-	glBindVertexArray(quadVAO);
 	glDrawArrays(GL_TRIANGLES, 0, 6);
-	glBindVertexArray(0);
 
 #ifdef NUCLEAR_DEBUG_UI
 	DEBUG_UI.EndFrame();
@@ -766,29 +767,14 @@ void SDL3GraphicsBackend::EndLayerDrawing(int rgbCoefficient, int effect, unsign
 	glViewport(0, 0, renderTargetWidth, renderTargetHeight);
 	drawingLayer = false;
 
-	bool needsBlendRestore = false;
-	if (effect == 9) // Add
-	{
-		glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE, GL_ONE, GL_ONE);
-		needsBlendRestore = true;
-	}
-	else if (effect == 11) // Subtract
-	{
-		glBlendFuncSeparate(GL_ZERO, GL_ONE_MINUS_SRC_COLOR, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-		needsBlendRestore = true;
-	}
-
 	GLuint backgroundTextureId = 0;
 	if (effectInstance != nullptr && effectInstance->UsesBackground)
 		backgroundTextureId = CaptureSceneBackground();
 
 	ApplyEffectParameters(effectInstance, renderTargetWidth, renderTargetHeight, rgbCoefficient, effect, effectParameter, layerRenderTargetTexture, backgroundTextureId);
+	desiredBlend = BlendModeForEffect(effect);
 	RenderQuad(0.0f, 0.0f, static_cast<float>(logicalRenderWidth), static_cast<float>(logicalRenderHeight), 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f);
-
-	if (needsBlendRestore)
-	{
-		glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-	}
+	desiredBlend = BLEND_NORMAL;
 }
 
 GLuint SDL3GraphicsBackend::CompileShader(GLenum type, const char *source)
@@ -1212,12 +1198,45 @@ void SDL3GraphicsBackend::RenderQuad(float x, float y, float w, float h, float a
 		1.0f, 1.0f, u1, v1,
 		0.0f, 1.0f, u0, v1
 	};
-	glBindBuffer(GL_ARRAY_BUFFER, quadVBO);
+	ApplyDrawState();
 	glBufferSubData(GL_ARRAY_BUFFER, 0, sizeof(verts), verts);
-
-	glBindVertexArray(quadVAO);
 	glDrawArrays(GL_TRIANGLES, 0, 6);
-	glBindVertexArray(0);
+}
+
+SDL3GraphicsBackend::BlendMode SDL3GraphicsBackend::BlendModeForEffect(int effect)
+{
+	if (effect == 9) // Add
+		return BLEND_ADD;
+	if (effect == 11) // Subtract
+		return BLEND_SUBTRACT;
+	return BLEND_NORMAL;
+}
+
+void SDL3GraphicsBackend::ApplyDrawState()
+{
+	if (desiredBlend != currentBlend)
+	{
+		switch (desiredBlend)
+		{
+		case BLEND_ADD:
+			glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE, GL_ONE, GL_ONE);
+			break;
+		case BLEND_SUBTRACT:
+			glBlendFuncSeparate(GL_ZERO, GL_ONE_MINUS_SRC_COLOR, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+			break;
+		default:
+			glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+			break;
+		}
+		currentBlend = desiredBlend;
+	}
+
+	if (!quadBuffersBound)
+	{
+		glBindVertexArray(quadVAO);
+		glBindBuffer(GL_ARRAY_BUFFER, quadVBO);
+		quadBuffersBound = true;
+	}
 }
 
 void SDL3GraphicsBackend::LoadTexture(int id)
@@ -1312,19 +1331,6 @@ void SDL3GraphicsBackend::DrawTexture(int id, int x, int y, int offsetX, int off
 	if (effect == 1)
 		color = 0xFFFFFF;
 
-	bool needsBlendRestore = false;
-
-	if (effect == 9) // Add
-	{
-		glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE, GL_ONE, GL_ONE);
-		needsBlendRestore = true;
-	}
-	else if (effect == 11) // Subtract
-	{
-		glBlendFuncSeparate(GL_ZERO, GL_ONE_MINUS_SRC_COLOR, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-		needsBlendRestore = true;
-	}
-
 	float drawX = static_cast<float>(x) - (static_cast<float>(offsetX) * scaleX);
 	float drawY = static_cast<float>(y) - (static_cast<float>(offsetY) * scaleY);
 	float width = static_cast<float>(imageInfo->Width) * scaleX;
@@ -1343,12 +1349,9 @@ void SDL3GraphicsBackend::DrawTexture(int id, int x, int y, int offsetX, int off
 
 	ApplyEffectParameters(effectInstance, texture.width, texture.height, color, effect, effectParameter, texture.textureId, backgroundTextureId);
 
+	desiredBlend = BlendModeForEffect(effect);
 	RenderQuad(drawX, drawY, width, height, drawAngle, static_cast<float>(offsetX) * scaleX, static_cast<float>(offsetY) * scaleY);
-
-	if (needsBlendRestore)
-	{
-		glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-	}
+	desiredBlend = BLEND_NORMAL;
 }
 
 EffectShader *SDL3GraphicsBackend::LoadShader(const std::string &hash)
@@ -1476,18 +1479,6 @@ void SDL3GraphicsBackend::DrawQuickBackdrop(int x, int y, int width, int height,
 
 	RestoreDrawFramebuffer();
 
-	bool needsBlendRestore = false;
-	if (effect == 9) // Add
-	{
-		glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE, GL_ONE, GL_ONE);
-		needsBlendRestore = true;
-	}
-	else if (effect == 11) // Subtract
-	{
-		glBlendFuncSeparate(GL_ZERO, GL_ONE_MINUS_SRC_COLOR, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-		needsBlendRestore = true;
-	}
-
 	GLuint backgroundTextureId = 0;
 	if (effectInstance != nullptr && effectInstance->UsesBackground)
 	{
@@ -1496,12 +1487,9 @@ void SDL3GraphicsBackend::DrawQuickBackdrop(int x, int y, int width, int height,
 
 	ApplyEffectParameters(effectInstance, pixelW, pixelH, rgbCoefficient, effect, effectParameter, quickBackdropTexture, backgroundTextureId);
 
+	desiredBlend = BlendModeForEffect(effect);
 	RenderQuad(static_cast<float>(x), static_cast<float>(y), static_cast<float>(width), static_cast<float>(height));
-
-	if (needsBlendRestore)
-	{
-		glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-	}
+	desiredBlend = BLEND_NORMAL;
 }
 
 void SDL3GraphicsBackend::DrawQuickBackdropShape(int x, int y, int width, int height, Shape *shape, bool flipY)
@@ -1804,26 +1792,11 @@ void SDL3GraphicsBackend::DrawEffectRect(int x, int y, int width, int height, in
 	glBindFramebuffer(GL_FRAMEBUFFER, drawingLayer ? layerRenderTarget : renderTarget);
 	glViewport(0, 0, renderTargetWidth, renderTargetHeight);
 
-	bool needsBlendRestore = false;
-	if (effect == 9) // Add
-	{
-		glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE, GL_ONE, GL_ONE);
-		needsBlendRestore = true;
-	}
-	else if (effect == 11) // Subtract
-	{
-		glBlendFuncSeparate(GL_ZERO, GL_ONE_MINUS_SRC_COLOR, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-		needsBlendRestore = true;
-	}
-
 	ApplyEffectParameters(effectInstance, pixelSrcW, pixelSrcH, rgbCoefficient, effect, effectParameter, tempTexture);
 
+	desiredBlend = BlendModeForEffect(effect);
 	RenderQuad(static_cast<float>(srcX), static_cast<float>(srcY), static_cast<float>(srcW), static_cast<float>(srcH), 0.0f, 0.0f, 0.0f, 0.0f, 1.0f, 1.0f, 0.0f);
-
-	if (needsBlendRestore)
-	{
-		glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-	}
+	desiredBlend = BLEND_NORMAL;
 
 	glDeleteTextures(1, &tempTexture);
 	if (composedFramebuffer != 0)
@@ -2069,18 +2042,6 @@ void SDL3GraphicsBackend::DrawText(FontInfo *fontInfo, int x, int y, int width, 
 		y += height - textureHeight;
 	}
 
-	bool needsBlendRestore = false;
-	if (effect == 9) // Add
-	{
-		glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE, GL_ONE, GL_ONE);
-		needsBlendRestore = true;
-	}
-	else if (effect == 11) // Subtract
-	{
-		glBlendFuncSeparate(GL_ZERO, GL_ONE_MINUS_SRC_COLOR, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-		needsBlendRestore = true;
-	}
-
 	GLuint backgroundTextureId = 0;
 	if (effectInstance != nullptr && effectInstance->UsesBackground)
 	{
@@ -2089,12 +2050,9 @@ void SDL3GraphicsBackend::DrawText(FontInfo *fontInfo, int x, int y, int width, 
 
 	ApplyEffectParameters(effectInstance, textureWidth, textureHeight, rgbCoefficient, effect, effectParameter, texture.textureId, backgroundTextureId);
 
+	desiredBlend = BlendModeForEffect(effect);
 	RenderQuad(static_cast<float>(x), static_cast<float>(y), static_cast<float>(textureWidth), static_cast<float>(textureHeight));
-
-	if (needsBlendRestore)
-	{
-		glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
-	}
+	desiredBlend = BLEND_NORMAL;
 }
 
 void SDL3GraphicsBackend::RemoveOldTextCache()
