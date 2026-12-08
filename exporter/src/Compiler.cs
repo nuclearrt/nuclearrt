@@ -49,7 +49,7 @@ public class Compiler
 			}
 
 			CTFAK.Utils.Logger.Log($"Building...");
-			int buildExitCode = RunProcess(GetCMakeExecutablePath() + " --build . --parallel --config Release", Path.Combine(outputPath.FullName, "build", "web"));
+			int buildExitCode = RunProcess(GetCMakeExecutablePath(), "--build . --parallel --config Release", buildDir.FullName);
 
 			if (buildExitCode != 0)
 			{
