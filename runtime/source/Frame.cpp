@@ -2,6 +2,8 @@
 
 #include <map>
 #include <algorithm>
+#include <charconv>
+#include <cstring>
 #include <math.h>
 #include <unordered_map>
 
@@ -263,11 +265,14 @@ void Frame::UpdateScrolling(int newX, int newY)
 		newLayerDx = static_cast<int>(layer.XCoefficient * newLayerDx);
 		oldLayerDy = static_cast<int>(layer.YCoefficient * oldLayerDy);
 		newLayerDy = static_cast<int>(layer.YCoefficient * newLayerDy);
+		int curX = instance->GetX().GetIntValue();
+		int curY = instance->GetY().GetIntValue();
 
-		int nX = (instance->GetX().GetIntValue() + oldLayerDx) - newLayerDx + deltaX;
-		int nY = (instance->GetY().GetIntValue() + oldLayerDy) - newLayerDy + deltaY;
+		int nX = (curX + oldLayerDx) - newLayerDx + deltaX;
+		int nY = (curY + oldLayerDy) - newLayerDy + deltaY;
 
-		instance->SetPosition(CValue(nX), CValue(nY));
+		if (nX != curX || nY != curY)
+			instance->SetPosition(CValue(nX), CValue(nY));
 	}
 }
 
@@ -295,44 +300,19 @@ void Frame::DrawLayer(Layer& layer)
 {
 	const int viewWidth = Application::Instance().GetAppData()->GetWindowWidth();
 	const int viewHeight = Application::Instance().GetAppData()->GetWindowHeight();
+	GraphicsBackend* graphics = Application::Instance().GetBackend()->graphics;
 
 	for (auto& instance : layer.instances)
 	{
-		//cull objects outside of view
-		if (instance->Type <= 3)
-		{
-			CollisionInstanceBounds bounds = GetInstanceBounds(instance);
-			int offsetX = scrollX;
-			int offsetY = scrollY;
-			if (instance->Type <= 1)
-			{
-				offsetX = static_cast<int>(offsetX * layer.XCoefficient);
-				offsetY = static_cast<int>(offsetY * layer.YCoefficient);
-			}
-
-			if (instance->Type == 2 && ((Active*)instance)->AutomaticRotation)
-			{
-				int dx = std::max<int>(bounds.hotspotX, bounds.width - bounds.hotspotX);
-				int dy = std::max<int>(bounds.hotspotY, bounds.height - bounds.hotspotY);
-				int radius = (int)std::ceil(std::sqrt((double)dx * dx + (double)dy * dy));
-				int cx = bounds.centerX - offsetX;
-				int cy = bounds.centerY - offsetY;
-
-				if (cx + radius < 0 || cx - radius > viewWidth ||
-					cy + radius < 0 || cy - radius > viewHeight)
-					continue;
-			}
-			else if (bounds.maxX - offsetX < 0 || bounds.minX - offsetX > viewWidth ||
-				bounds.maxY - offsetY < 0 || bounds.minY - offsetY > viewHeight)
-				continue;
-		}
-
 		if (instance->Type == 1)
 		{
-			auto& imageBank = ImageBank::Instance();
+			//cull objects outside of view
+			if (IsOutsideView(instance, static_cast<int>(scrollX * layer.XCoefficient), static_cast<int>(scrollY * layer.YCoefficient), viewWidth, viewHeight))
+				continue;
+
 			unsigned int imageId = ((Backdrop*)instance)->Image;
 
-			Application::Instance().GetBackend()->graphics->DrawTexture(
+			graphics->DrawTexture(
 				imageId, instance->GetX().GetIntValue() - (scrollX * layer.XCoefficient), instance->GetY().GetIntValue() - (scrollY * layer.YCoefficient),
 				0, 0, 0, 1.0f, 1.0f, instance->RGBCoefficient, instance->Effect, instance->GetBlendCoefficient().GetIntValue(), instance->effectInstance);
 		}
@@ -340,6 +320,12 @@ void Frame::DrawLayer(Layer& layer)
 		{
 			if (!((Active*)instance)->Visible) continue;
 			if (((Active*)instance)->GetXScale() <= 0.0f || ((Active*)instance)->GetYScale() <= 0.0f) continue;
+
+			//cull objects outside of view
+			if (((Active*)instance)->AutomaticRotation
+				? IsRotatedOutsideView(instance, scrollX, scrollY, viewWidth, viewHeight)
+				: IsOutsideView(instance, scrollX, scrollY, viewWidth, viewHeight))
+				continue;
 
 			auto& imageBank = ImageBank::Instance();
 			auto& animations = ((Active*)instance)->animations;
@@ -362,7 +348,7 @@ void Frame::DrawLayer(Layer& layer)
 					}
 				}
 
-				Application::Instance().GetBackend()->graphics->DrawTexture(
+				graphics->DrawTexture(
 					imageId, instance->GetX().GetIntValue() - scrollX, instance->GetY().GetIntValue() - scrollY,
 					imageInfo->HotspotX, imageInfo->HotspotY, 
 					angle, ((Active*)instance)->GetXScale().GetDoubleValue(), ((Active*)instance)->GetYScale().GetDoubleValue(), instance->RGBCoefficient, instance->Effect, instance->GetBlendCoefficient().GetIntValue(), instance->effectInstance);
@@ -371,9 +357,12 @@ void Frame::DrawLayer(Layer& layer)
 		else if (instance->Type == 3) // Text
 		{
 			if (!((StringObject*)instance)->Visible) continue;
+			//cull objects outside of view
+			if (IsOutsideView(instance, scrollX, scrollY, viewWidth, viewHeight))
+				continue;
 
-			std::string text = ((StringObject*)instance)->GetText().GetStringValue();
-			Application::Instance().GetBackend()->graphics->DrawText(
+			const std::string& text = ((StringObject*)instance)->GetTextRef();
+			graphics->DrawText(
 				FontBank::Instance().GetFont(((StringObject*)instance)->GetFont()),
 				instance->GetX().GetIntValue() - scrollX,
 				instance->GetY().GetIntValue() - scrollY,
@@ -403,7 +392,7 @@ void Frame::DrawLayer(Layer& layer)
 			}
 			else if (counter->DisplayType == 2 || counter->DisplayType == 3) // Bar
 			{
-				Application::Instance().GetBackend()->graphics->DrawCounterBar(instance->GetX().GetIntValue() - scrollX, instance->GetY().GetIntValue() - scrollY, (Counter*)counter);
+				graphics->DrawCounterBar(instance->GetX().GetIntValue() - scrollX, instance->GetY().GetIntValue() - scrollY, (Counter*)counter);
 			}
 			else if (counter->DisplayType == 4) // Animation
 			{
@@ -422,7 +411,7 @@ void Frame::DrawLayer(Layer& layer)
 							y += imageHeight;
 						}
 
-						Application::Instance().GetBackend()->graphics->DrawTexture(counter->Frames[0], x, y, 0, 0, 0, 1.0f, 1.0f, instance->RGBCoefficient, instance->Effect, instance->GetBlendCoefficient().GetIntValue(), instance->effectInstance);
+						graphics->DrawTexture(counter->Frames[0], x, y, 0, 0, 0, 1.0f, 1.0f, instance->RGBCoefficient, instance->Effect, instance->GetBlendCoefficient().GetIntValue(), instance->effectInstance);
 						x += imageWidth;
 					}
 				}
@@ -450,8 +439,7 @@ void Frame::DrawLayer(Layer& layer)
 					}
 					
 					imageID = counter->Frames[frameIndex];
-
-					Application::Instance().GetBackend()->graphics->DrawTexture(imageID, instance->GetX().GetIntValue() - scrollX, instance->GetY().GetIntValue() - scrollY, 0, 0, 0, 1.0f, 1.0f, instance->RGBCoefficient, instance->Effect, instance->GetBlendCoefficient().GetIntValue(), instance->effectInstance);
+					graphics->DrawTexture(imageID, instance->GetX().GetIntValue() - scrollX, instance->GetY().GetIntValue() - scrollY, 0, 0, 0, 1.0f, 1.0f, instance->RGBCoefficient, instance->Effect, instance->GetBlendCoefficient().GetIntValue(), instance->effectInstance);
 				}
 			}
 		}
@@ -459,7 +447,11 @@ void Frame::DrawLayer(Layer& layer)
 		{
 			int scrollXOffset = scrollX * layer.XCoefficient;
 			int scrollYOffset = scrollY * layer.YCoefficient;
-			Application::Instance().GetBackend()->graphics->DrawQuickBackdrop(instance->GetX().GetIntValue() - scrollXOffset, instance->GetY().GetIntValue() - scrollYOffset, ((QuickBackdrop*)instance)->Width, ((QuickBackdrop*)instance)->Height, &((QuickBackdrop*)instance)->shape, instance->RGBCoefficient, instance->Effect, instance->GetBlendCoefficient().GetIntValue(), instance->effectInstance);
+			//cull objects outside of view
+			if (IsOutsideView(instance, scrollXOffset, scrollYOffset, viewWidth, viewHeight))
+				continue;
+
+			graphics->DrawQuickBackdrop(instance->GetX().GetIntValue() - scrollXOffset, instance->GetY().GetIntValue() - scrollYOffset, ((QuickBackdrop*)instance)->Width, ((QuickBackdrop*)instance)->Height, &((QuickBackdrop*)instance)->shape, instance->RGBCoefficient, instance->Effect, instance->GetBlendCoefficient().GetIntValue(), instance->effectInstance);
 		}
 		else if (instance->Type >= 32) // Extension
 		{
@@ -471,86 +463,75 @@ void Frame::DrawLayer(Layer& layer)
 
 void Frame::DrawCounterNumbers(CounterBase *counter, int value, int x, int y)
 {
-	std::string valueString = std::to_string(value);
-	int numDigits = valueString.size();
+	// IntDigitCount is int8_t (max 127), plus one char for '-'
+	constexpr int kMaxCounterChars = 128;
+	char buf[kMaxCounterChars];
+	auto [ptr, ec] = std::to_chars(buf, buf + sizeof(buf), value);
 
-	if (counter->IntDigitCount > 0) numDigits = counter->IntDigitCount;
-
-	bool negative = false;
-	if (value < 0)
-	{
-		negative = true;
-		valueString = valueString.substr(1);
-	}
+	int stringSize = static_cast<int>(ptr - buf);
+	int intDigitCount = static_cast<int>(static_cast<signed char>(counter->IntDigitCount));
+	bool negative = value < 0;
 
 	//Fixed Size
-	if (counter->IntDigitCount > 0)
+	if (intDigitCount > 0)
 	{
-		if (counter->IntDigitCount > valueString.size()) //Add leading zeros
+		int insertPos = negative ? 1 : 0;
+		// stringSize includes the '-', intDigitCount does not
+		int digitCount = stringSize - insertPos;
+
+		if (intDigitCount > digitCount) //Add leading zeros
 		{
-			while (valueString.size() < counter->IntDigitCount)
-			{
-				valueString = "0" + valueString;
-			}
+			int zeroCount = intDigitCount - digitCount;
+			// shift the existing digits to the right to make space for leading zeros
+			std::memmove(buf + insertPos + zeroCount, buf + insertPos, digitCount);
+			// fill leading zeros right after the sign
+			std::memset(buf + insertPos, '0', zeroCount);
 		}
 		else //Remove extra digits
 		{
-			valueString = valueString.substr(valueString.size() - counter->IntDigitCount);
+			std::memmove(buf + insertPos, buf + insertPos + (digitCount - intDigitCount), intDigitCount);
 		}
-	}		
 
-	if (negative)
-	{
-		valueString = "-" + valueString;
-		numDigits++;
+		stringSize = insertPos + intDigitCount;
 	}
 
-	//Counter char map
-	std::string charMap = "0123456789-+.e";
+	const ImageBank& imageBank = ImageBank::Instance();
+	const ImageInfo* images[kMaxCounterChars];
 
-	//get the total width of the string to be displayed
 	int totalWidth = 0;
-	for (int i = 0; i < numDigits; i++)
-	{
-		if (i >= valueString.size())
-		{
-			break;
-		}
-
-		int imageIndex = charMap.find(valueString[i]);
-		totalWidth += ImageBank::Instance().GetImage(counter->Frames[imageIndex])->Width;
-	}
-
-	//Get height of the tallest character displayed
 	int MaxHeight = 0;
-	for (int i = 0; i < numDigits; i++)
-	{
-		if (i >= valueString.size())
-		{
-			break;
-		}
 
-		int imageIndex = charMap.find(valueString[i]);
-		MaxHeight = std::max((unsigned short)MaxHeight, ImageBank::Instance().GetImage(counter->Frames[imageIndex])->Height);
+	for (int i = 0; i < stringSize; i++)
+	{
+		int imageIndex = CounterImageIndex(buf[i]);
+		const ImageInfo* imageInfo = (imageIndex >= 0 && imageIndex < static_cast<int>(counter->Frames.size()))
+			? imageBank.GetImage(counter->Frames[imageIndex])
+			: nullptr;
+		images[i] = imageInfo;
+		if (imageInfo)
+		{
+			//Get height of the tallest character displayed
+			MaxHeight = std::max((unsigned short)MaxHeight, imageInfo->Height);
+			//get the total width of the string to be displayed
+			totalWidth += imageInfo->Width;
+		}
 	}
 
 	int currentX = x - totalWidth;
+	int currentY = y - MaxHeight;
+	int blend = counter->GetBlendCoefficient().GetIntValue();
+	GraphicsBackend* graphics = Application::Instance().GetBackend()->graphics;
 
 	//Draw
-	for (int i = 0; i < numDigits; i++)
+	for (int i = 0; i < stringSize; i++)
 	{
-		if (i >= valueString.size())
-		{
-			break;
-		}
-
-		int imageIndex = charMap.find(valueString[i]);
-		auto imageInfo = ImageBank::Instance().GetImage(counter->Frames[imageIndex]);
+		const ImageInfo* imageInfo = images[i];
 		if (imageInfo)
 		{
-			Application::Instance().GetBackend()->graphics->DrawTexture(
-				counter->Frames[imageIndex], currentX, y - MaxHeight,
-				0, 0, 0, 1.0f, 1.0f, counter->RGBCoefficient, counter->Effect, counter->GetBlendCoefficient().GetIntValue(), counter->effectInstance);
+			int imageIndex = CounterImageIndex(buf[i]);
+			graphics->DrawTexture(
+				counter->Frames[imageIndex], currentX, currentY,
+				0, 0, 0, 1.0f, 1.0f, counter->RGBCoefficient, counter->Effect, blend, counter->effectInstance);
 			currentX += imageInfo->Width;
 		}
 	}
@@ -838,24 +819,11 @@ bool Frame::IsCollidingWithBackground(ObjectInstance *instance)
 	// Check collision with all backdrop objects
 	for (auto& backdropInstance : Layers[instance->Layer].instances)
 	{
-		// Check only against (Quick) backdrop objects
-		if (backdropInstance->Type == 1)
-		{
-			Backdrop* backdrop = (Backdrop*)backdropInstance;
-			
-			// Check if this backdrop is an obstacle
-			if (backdrop->ObstacleType > 0) {
-				if (IsColliding(instance, backdrop)) return true;
-			}
-		}
-		else if (backdropInstance->Type == 0)
-		{
-			QuickBackdrop* quickBackdrop = (QuickBackdrop*)backdropInstance;
-			
-			// Check if this backdrop is an obstacle
-			if (quickBackdrop->ObstacleType > 0) {
-				if (IsColliding(instance, quickBackdrop)) return true;
-			}
+		if (backdropInstance->Type != 0 && backdropInstance->Type != 1) continue; // only check against backdrops
+		unsigned int obstacleType = (backdropInstance->Type == 0 ? ((QuickBackdrop*)backdropInstance)->ObstacleType : ((Backdrop*)backdropInstance)->ObstacleType);
+
+		if (obstacleType > 0) {
+			if (IsColliding(instance, backdropInstance)) return true;
 		}
 	}
 	
@@ -1032,15 +1000,13 @@ bool Frame::IsColliding(ObjectInstance *instance1, ObjectInstance *instance2)
 		bounds1.maxY - bounds1.scrollY < bounds2.minY - bounds2.scrollY || bounds1.minY - bounds1.scrollY > bounds2.maxY - bounds2.scrollY)
 		return false;
 
-	unsigned int imageId1 = 0, imageId2 = 0;
-	
+	unsigned int imageId1 = -1, imageId2 = -1;
+
 	if (instance1->Type == 0) {
 		imageId1 = ((QuickBackdrop*)instance1)->shape.Image;
 	} else if (instance1->Type == 1) {
 		imageId1 = ((Backdrop*)instance1)->Image;
-	} else if (instance1->Type == 3 || instance1->Type == 5 || instance1->Type == 6 || instance1->Type == 7) {
-		imageId1 = -1;
-	} else {
+	} else if (instance1->Type == 2) {
 		imageId1 = ((Active*)instance1)->animations.GetCurrentImageHandle();
 	}
 
@@ -1048,9 +1014,7 @@ bool Frame::IsColliding(ObjectInstance *instance1, ObjectInstance *instance2)
 		imageId2 = ((QuickBackdrop*)instance2)->shape.Image;
 	} else if (instance2->Type == 1) {
 		imageId2 = ((Backdrop*)instance2)->Image;
-	} else if (instance2->Type == 3 || instance2->Type == 5 || instance2->Type == 6 || instance2->Type == 7) {
-		imageId2 = -1;
-	} else {
+	} else if (instance2->Type == 2) {
 		imageId2 = ((Active*)instance2)->animations.GetCurrentImageHandle();
 	}
 	
