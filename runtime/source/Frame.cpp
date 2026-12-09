@@ -862,26 +862,35 @@ bool Frame::IsCollidingWithBackground(ObjectInstance *instance)
 	return false; // No collision with any backdrop
 }
 
+static unsigned int GetCurrentImageId(ObjectInstance* instance) {
+	if (instance->Type == 0) { // Quick backdrop
+		return ((QuickBackdrop*)instance)->shape.Image;
+	} else if (instance->Type == 1) { // Backdrop
+		return ((Backdrop*)instance)->Image;
+	} else if (instance->Type == 2) { // Active object
+		return ((Active*)instance)->animations.GetCurrentImageHandle();
+	}
+	return CollisionInstanceBounds::NO_IMAGE;
+}
+
 CollisionInstanceBounds Frame::GetInstanceBounds(ObjectInstance* instance) {
-	if (instance->collisionBoundsDirty) {
+	const unsigned int imageId = GetCurrentImageId(instance);
+	if (instance->collisionBoundsDirty || instance->collisionBounds.imageId != imageId) {
 		CollisionInstanceBounds bounds{};
 		bounds.angle = instance->GetAngle();
 		bounds.scaleX = 1.0f;
 		bounds.scaleY = 1.0f;
 
-		unsigned int imageId = CollisionInstanceBounds::NO_IMAGE;
 		int drawX = instance->GetX().GetIntValue();
 		int drawY = instance->GetY().GetIntValue();
 		int hotspotX = 0, hotspotY = 0;
 
 		if (instance->Type == 0) { // Quick backdrop
-			imageId = ((QuickBackdrop*)instance)->shape.Image;
 			bounds.width = ((QuickBackdrop*)instance)->Width;
 			bounds.height = ((QuickBackdrop*)instance)->Height;
 			bounds.maskWidth = bounds.width;
 			bounds.maskHeight = bounds.height;
 		} else if (instance->Type == 1) { // Backdrop
-			imageId = ((Backdrop*)instance)->Image;
 			auto imageInfo = ImageBank::Instance().GetImage(imageId);
 			if (imageInfo) {
 				bounds.width = imageInfo->Width;
@@ -906,9 +915,8 @@ CollisionInstanceBounds Frame::GetInstanceBounds(ObjectInstance* instance) {
 				drawX -= bounds.width;
 				drawY -= bounds.height;
 			}
-		} else { // Active object
+		} else if (instance->Type == 2) { // Active object
 			Active* active = (Active*)instance;
-			imageId = active->animations.GetCurrentImageHandle();
 			bounds.scaleX = active->GetXScale().GetDoubleValue();
 			bounds.scaleY = active->GetYScale().GetDoubleValue();
 			auto imageInfo = ImageBank::Instance().GetImage(imageId);
