@@ -60,7 +60,7 @@ public:
 
 	virtual CValue GetValue() const { return CValue(0); }
 
-	int GetWidth() {
+	int GetWidth() const {
 		if (DisplayType == 1) // Numbers
 		{
 			std::string valueString = std::to_string(GetValue().GetIntValue());
@@ -119,7 +119,7 @@ public:
 		}
 	}
 
-	int GetHeight(){
+	int GetHeight() const {
 		if (DisplayType == 1) // Numbers
 		{
 			std::string valueString = std::to_string(GetValue().GetDoubleValue());

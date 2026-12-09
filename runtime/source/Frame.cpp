@@ -862,17 +862,6 @@ bool Frame::IsCollidingWithBackground(ObjectInstance *instance)
 	return false; // No collision with any backdrop
 }
 
-static unsigned int GetCurrentImageId(ObjectInstance* instance) {
-	if (instance->Type == 0) { // Quick backdrop
-		return ((QuickBackdrop*)instance)->shape.Image;
-	} else if (instance->Type == 1) { // Backdrop
-		return ((Backdrop*)instance)->Image;
-	} else if (instance->Type == 2) { // Active object
-		return ((Active*)instance)->animations.GetCurrentImageHandle();
-	}
-	return CollisionInstanceBounds::NO_IMAGE;
-}
-
 void Frame::GetInstanceScroll(const ObjectInstance* instance, int& outScrollX, int& outScrollY) const {
 	if (instance->Layer < Layers.size()) {
 		if (instance->Type == 0 || instance->Type == 1) { // Quick backdrop or backdrop
@@ -888,50 +877,31 @@ void Frame::GetInstanceScroll(const ObjectInstance* instance, int& outScrollX, i
 	outScrollY = 0;
 }
 
-const CollisionInstanceBounds& Frame::GetInstanceBounds(ObjectInstance* instance) {
-	const unsigned int imageId = GetCurrentImageId(instance);
-	if (instance->collisionBoundsDirty || instance->collisionBounds.imageId != imageId) {
+static inline unsigned int GetCurrentImageId(const ObjectInstance* instance) {
+	if (instance->Type == 2) { // Active object
+		return ((const Active*)instance)->animations.GetCurrentImageHandle();
+	} else if (instance->Type == 1) { // Backdrop
+		return ((const Backdrop*)instance)->Image;
+	} else if (instance->Type == 0) { // Quick backdrop
+		return ((const QuickBackdrop*)instance)->shape.Image;
+	}
+	return CollisionInstanceBounds::NO_IMAGE;
+}
+
+const CollisionInstanceBounds& ObjectInstance::GetBounds() const {
+	const unsigned int imageId = GetCurrentImageId(this);
+	if (collisionBoundsDirty || collisionBounds.imageId != imageId) {
 		CollisionInstanceBounds bounds{};
-		bounds.angle = instance->GetAngle();
+		bounds.angle = static_cast<unsigned short>(Angle);
 		bounds.scaleX = 1.0f;
 		bounds.scaleY = 1.0f;
 
-		int drawX = instance->GetX().GetIntValue();
-		int drawY = instance->GetY().GetIntValue();
+		int drawX = x;
+		int drawY = y;
 		int hotspotX = 0, hotspotY = 0;
 
-		if (instance->Type == 0) { // Quick backdrop
-			bounds.width = ((QuickBackdrop*)instance)->Width;
-			bounds.height = ((QuickBackdrop*)instance)->Height;
-			bounds.maskWidth = bounds.width;
-			bounds.maskHeight = bounds.height;
-		} else if (instance->Type == 1) { // Backdrop
-			auto imageInfo = ImageBank::Instance().GetImage(imageId);
-			if (imageInfo) {
-				bounds.width = imageInfo->Width;
-				bounds.height = imageInfo->Height;
-				bounds.maskWidth = imageInfo->Width;
-				bounds.maskHeight = imageInfo->Height;
-			}
-		} else if (instance->Type == 3) { // String
-			StringObject* stringObj = (StringObject*)instance;
-			bounds.width = stringObj->Width;
-			bounds.height = stringObj->Height;
-			bounds.maskWidth = bounds.width;
-			bounds.maskHeight = bounds.height;
-		} else if (instance->Type == 5 || instance->Type == 6 || instance->Type == 7) { // Counters
-			CounterBase* counter = (CounterBase*)instance;
-			bounds.width = counter->GetWidth();
-			bounds.height = counter->GetHeight();
-			bounds.maskWidth = bounds.width;
-			bounds.maskHeight = bounds.height;
-
-			if (counter->DisplayType == 1) {
-				drawX -= bounds.width;
-				drawY -= bounds.height;
-			}
-		} else if (instance->Type == 2) { // Active object
-			Active* active = (Active*)instance;
+		if (Type == 2) { // Active object
+			const Active* active = (const Active*)this;
 			bounds.scaleX = active->GetXScale().GetDoubleValue();
 			bounds.scaleY = active->GetYScale().GetDoubleValue();
 			auto imageInfo = ImageBank::Instance().GetImage(imageId);
@@ -942,6 +912,36 @@ const CollisionInstanceBounds& Frame::GetInstanceBounds(ObjectInstance* instance
 				hotspotY = (int)std::lround(imageInfo->HotspotY * bounds.scaleY);
 				bounds.width = std::max((int)std::lround(imageInfo->Width * bounds.scaleX), 1);
 				bounds.height = std::max((int)std::lround(imageInfo->Height * bounds.scaleY), 1);
+			}
+		} else if (Type == 1) { // Backdrop
+			auto imageInfo = ImageBank::Instance().GetImage(imageId);
+			if (imageInfo) {
+				bounds.width = imageInfo->Width;
+				bounds.height = imageInfo->Height;
+				bounds.maskWidth = imageInfo->Width;
+				bounds.maskHeight = imageInfo->Height;
+			}
+		} else if (Type == 0) { // Quick backdrop
+			bounds.width = ((const QuickBackdrop*)this)->Width;
+			bounds.height = ((const QuickBackdrop*)this)->Height;
+			bounds.maskWidth = bounds.width;
+			bounds.maskHeight = bounds.height;
+		} else if (Type == 3) { // String
+			const StringObject* stringObj = (const StringObject*)this;
+			bounds.width = stringObj->Width;
+			bounds.height = stringObj->Height;
+			bounds.maskWidth = bounds.width;
+			bounds.maskHeight = bounds.height;
+		} else if (Type == 5 || Type == 6 || Type == 7) { // Counters
+			const CounterBase* counter = (const CounterBase*)this;
+			bounds.width = counter->GetWidth();
+			bounds.height = counter->GetHeight();
+			bounds.maskWidth = bounds.width;
+			bounds.maskHeight = bounds.height;
+
+			if (counter->DisplayType == 1) {
+				drawX -= bounds.width;
+				drawY -= bounds.height;
 			}
 		}
 
@@ -979,7 +979,7 @@ const CollisionInstanceBounds& Frame::GetInstanceBounds(ObjectInstance* instance
 			x4 = bounds.centerX + (int)(dx4 * cosA - dy4 * sinA);
 			y4 = bounds.centerY + (int)(dx4 * sinA + dy4 * cosA);
 
-			bounds.cosInv = cosA;	
+			bounds.cosInv = cosA;
 			bounds.sinInv = -sinA;
 		}
 
@@ -988,11 +988,15 @@ const CollisionInstanceBounds& Frame::GetInstanceBounds(ObjectInstance* instance
 		bounds.maxX = std::max({x1, x2, x3, x4});
 		bounds.maxY = std::max({y1, y2, y3, y4});
 
-		instance->collisionBoundsDirty = false;
-		instance->collisionBounds = bounds;
+		collisionBoundsDirty = false;
+		collisionBounds = bounds;
 	}
 
-	return instance->collisionBounds;
+	return collisionBounds;
+}
+
+const CollisionInstanceBounds& Frame::GetInstanceBounds(ObjectInstance* instance) {
+	return instance->GetBounds();
 }
 
 bool Frame::IsPointInRotatedBox(int worldX, int worldY, const CollisionInstanceBounds& bounds) {
