@@ -67,7 +67,9 @@ Contributions are welcome! Please open an issue or pull request to contribute.
 
 ## License
 
-This project is licensed under the AGPL-3.0 license. See the [LICENSE](LICENSE) file for details.
+- The [exporter](exporter/) and other NuclearRT code not covered by the runtime license are licensed under the [GNU Affero General Public License, version 3](LICENSE), unless otherwise noted.
+- The [runtime](runtime/) and the NuclearRT-generated portions of generated source code are licensed under the [zlib License](runtime/LICENSE).
+- Third-party libraries and other third-party code retain their own licenses. See their source headers and/or accompanying license notices.
 
 ## Credits
 
