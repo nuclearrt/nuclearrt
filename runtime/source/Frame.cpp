@@ -1124,7 +1124,7 @@ bool Frame::IsColliding(ObjectInstance *instance, int x, int y)
 		return IsPointInRotatedBox(x, y, bounds);
 	
 	const std::vector<uint8_t>* maskData = Application::Instance().GetBackend()->platform->GetCollisionMaskData(imageId);
-	if (!maskData || maskData->empty()) // if it doesn't have an image, it wouldn't not have a mask as well?
+	if (!maskData || maskData->empty())
 		return IsPointInRotatedBox(x, y, bounds);
 
 
