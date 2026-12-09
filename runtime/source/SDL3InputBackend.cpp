@@ -9,14 +9,14 @@
 #include <algorithm>
 #include <SDL3/SDL.h>
 
-#ifdef _DEBUG
+#ifdef NUCLEAR_DEBUG_UI
 #include "DebugUI.h"
 #include "imgui.h"
 #endif
 
 void SDL3InputBackend::GetKeyboardState(uint8_t* outBuffer)
 {
-#ifdef _DEBUG
+#ifdef NUCLEAR_DEBUG_UI
 	if (DEBUG_UI.IsEnabled() && ImGui::GetIO().WantCaptureKeyboard) return;
 #endif
 
@@ -117,7 +117,7 @@ int SDL3InputBackend::GetMouseWheelMove()
 
 uint32_t SDL3InputBackend::GetMouseState()
 {
-#ifdef _DEBUG
+#ifdef NUCLEAR_DEBUG_UI
 	if (DEBUG_UI.IsEnabled() && ImGui::GetIO().WantCaptureMouse) return 0;
 #endif
 
@@ -132,6 +132,35 @@ void SDL3InputBackend::HideMouseCursor()
 void SDL3InputBackend::ShowMouseCursor()
 {
 	SDL_ShowCursor();
+}
+
+void SDL3InputBackend::AddGamepad(int joystickID)
+{
+	SDL_Gamepad* pad = SDL_OpenGamepad(joystickID);
+	if (!pad) return;
+
+	// try to use the controller's player index, otherwise the first free slot
+	int slot = SDL_GetGamepadPlayerIndex(pad);
+	if (slot < 0 || (slot < (int)gamepads.size() && gamepads[slot] != nullptr))
+	{
+		slot = 0;
+		while (slot < (int)gamepads.size() && gamepads[slot] != nullptr) slot++;
+	}
+	if (slot >= (int)gamepads.size()) gamepads.resize(slot + 1, nullptr);
+	gamepads[slot] = pad;
+}
+
+void SDL3InputBackend::RemoveGamepad(int joystickID)
+{
+	for (SDL_Gamepad*& pad : gamepads)
+	{
+		if (pad && SDL_GetGamepadID(pad) == joystickID)
+		{
+			SDL_CloseGamepad(pad);
+			pad = nullptr;
+			return;
+		}
+	}
 }
 
 bool SDL3InputBackend::IsGamepadConnected(int index)

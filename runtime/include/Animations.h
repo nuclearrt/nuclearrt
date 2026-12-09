@@ -2,7 +2,7 @@
 
 #include <algorithm>
 #include <memory>
-#include <unordered_map>
+#include <vector>
 
 #include "CValue.h"
 #include "Sequence.h"
@@ -13,7 +13,7 @@ class ObjectInstance;
 class Animations {
 public:
 	Animations() = default;
-	Animations(std::shared_ptr<const std::unordered_map<int, Sequence*>> sequences);
+	Animations(std::shared_ptr<const std::vector<Sequence*>> sequences);
 
 	bool IsSequencePlaying(int sequence) const;
 	bool IsSequenceOver(int sequence) const;
@@ -37,13 +37,15 @@ public:
 	void Start();
 	void Stop();
 
-	void SetCurrentSequenceIndex(int index);
+	void SetCurrentSequenceIndex(const CValue& index);
 	void SetCurrentDirectionMask(int directionMask);
 	void SetCurrentDirection(int index);
 
+	void SetForcedSpeed(const CValue& speed);
 	void SetForcedFrame(const CValue& frame);
 	void SetForcedDirection(const CValue& directionMask);
 
+	void RestoreForcedSpeed();
 	void RestoreForcedSequence();
 	void RestoreForcedDirection();
 	void RestoreForcedFrame();
@@ -59,7 +61,7 @@ public:
 	bool AutomaticRotation = false;
 private:
 	ObjectInstance* owner = nullptr;
-	std::shared_ptr<const std::unordered_map<int, Sequence*>> Sequences;
+	std::shared_ptr<const std::vector<Sequence*>> Sequences;
 	float CurrentFrameTime = 0.0f;
 
 	int RequestedSequenceIndex = 0;
@@ -71,6 +73,7 @@ private:
 
 	bool started = true;
 
+	int forcedSpeed = -1;
 	int forcedFrame = -1;
 	int forcedDirection = -1;
 	int forcedSequence = -1;
@@ -82,7 +85,7 @@ private:
 	int automaticRotationDirection = -1;
 
 	int lastSequenceOverIndex = -1;
-	mutable std::unordered_map<int, bool> SequenceOverEvents;
+	int sequenceOverThisTick = -1;
 
 	int GetLowestDirectionIndex(const Sequence* sequence) const;
 	int GetNearestDirectionIndex(const Sequence* sequence, int directionIndex) const;

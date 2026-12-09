@@ -3,9 +3,13 @@
 #include <vector>
 #include <string>
 
+#include "CValue.h"
+
 class AlterableStrings
 {
 public:
+	static const AlterableStrings Empty;
+
 	AlterableStrings() = default;
 	AlterableStrings(const std::vector<std::string>& values) : Values(values) {}
 
@@ -16,11 +20,17 @@ public:
 		Values[index] = value;
 	}
 
-	std::string GetString(int index) const {
+	CValue GetString(int index) const {
 		if (index < 0 || index >= Values.size())
-			return "";
-		return Values[index];
+			return CValue("");
+		return CValue(Values[index]);
+	}
+
+	CValue GetString(const CValue& index) const {
+		return GetString(index.GetIntValue());
 	}
 private:
 	std::vector<std::string> Values;
 };
+
+inline const AlterableStrings AlterableStrings::Empty{};

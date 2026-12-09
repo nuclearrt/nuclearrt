@@ -28,6 +28,7 @@ public:
 	virtual float GetTimeDelta() { return 0.0f; }
 	virtual void Delay(unsigned int ms) {}
 
+	virtual void SetWindowTitle(const std::string& title) {}
 	virtual void SetFullscreen(bool fullscreen) {}
 
 	//Pak file stuff, maybe move to application class? - shish
@@ -46,9 +47,9 @@ public:
 		uint16_t width, height;
 		uint32_t uncompressedSize, compressedSize;
 
-		std::memcpy(&width,            ptr, 2); ptr += 2;
-		std::memcpy(&height,           ptr, 2); ptr += 2;
-		std::memcpy(&uncompressedSize, ptr, 4); ptr += 4;
+		width            = static_cast<uint16_t>(ptr[0] | (ptr[1] << 8)); ptr += 2;
+		height           = static_cast<uint16_t>(ptr[0] | (ptr[1] << 8)); ptr += 2;
+		uncompressedSize = ptr[0] | (ptr[1] << 8) | (ptr[2] << 16) | (static_cast<uint32_t>(ptr[3]) << 24); ptr += 4;
 		//std::memcpy(&compressedSize,   ptr, 4); ptr += 4;
 
 		compressedSize = static_cast<uint32_t>(data.size() - 8);

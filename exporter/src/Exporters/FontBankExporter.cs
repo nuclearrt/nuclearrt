@@ -66,7 +66,7 @@ public class FontBankExporter : BaseExporter
 				return Path.GetFileName(fontFamily.Value.FirstOrDefault());
 			}
 		}
-		Logger.Log($"Font file name not found for font \"{font.Value.FaceName.Replace("\0", string.Empty)}\"");
+		Logger.Log($"Font file name not found for font \"{font.Value.FaceName.Replace("\0", string.Empty)}\"", LogLevel.Warning);
 		return string.Empty;
 	}
 }

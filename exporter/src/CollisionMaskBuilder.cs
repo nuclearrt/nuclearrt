@@ -1,8 +1,6 @@
-using System.Drawing;
-using System.Linq;
 using CTFAK.CCN;
 using CTFAK.Core.CCN.Chunks.Banks.ImageBank;
-using CTFAK.FileReaders;
+using System.Drawing;
 
 public class CollisionMaskBuilder
 {
@@ -16,41 +14,34 @@ public class CollisionMaskBuilder
 
 	private const int ALPHA_THRESHOLD = 128; //TODO: verify if this is accurate
 
-	public static List<CollisionMask> BuildCollisionMask(GameData gameData)
+	// NOTE: imageData is expected to be in Format32bppArgb format
+	public static CollisionMask GenerateCollisionMask(FusionImage image, byte[] imageData)
 	{
-		var collisionMasks = new List<CollisionMask>();
+		var collisionMask = new CollisionMask { Handle = image.Handle, Width = image.Width, Height = image.Height };
+		int rowStride = (image.Width + 7) / 8;
+		var data = new byte[rowStride * image.Height];
 
-		foreach (var image in gameData.Images.Items.Values)
+		for (int y = 0; y < image.Height; y++)
 		{
-			var collisionMask = new CollisionMask { Handle = image.Handle, Width = image.Width, Height = image.Height };
-			Bitmap bitmap = image.bitmap;
-			BinaryWriter writer = new BinaryWriter(new MemoryStream());
-			
-			for (int y = 0; y < image.Height; y++)
+			for (int x = 0; x < image.Width; x += 8)
 			{
-				for (int x = 0; x < image.Width; x += 8)
+				byte mask = 0;
+				for (int i = 0; i < 8; i++)
 				{
-					byte mask = 0;
-					for (int i = 0; i < 8; i++)
+					if (x + i < image.Width)
 					{
-						if (x + i < image.Width)
+						bool isSolid = imageData[((y * image.Width + (x + i)) * 4) + 3] > ALPHA_THRESHOLD;
+						if (isSolid)
 						{
-							bool isSolid = bitmap.GetPixel(x + i, y).A > ALPHA_THRESHOLD;
-							if (isSolid)
-							{
-								mask |= (byte)(1 << (7 - i));
-							}
+							mask |= (byte)(1 << (7 - i));
 						}
 					}
-					writer.Write(mask);
 				}
+				data[(y * rowStride) + (x / 8)] = mask;
 			}
-
-			collisionMask.Data = ((MemoryStream)writer.BaseStream).ToArray();
-			collisionMasks.Add(collisionMask);
-			writer.Dispose();
 		}
 
-		return collisionMasks;
+		collisionMask.Data = data;
+		return collisionMask;
 	}
 }

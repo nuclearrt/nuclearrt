@@ -29,6 +29,9 @@ public:
 	int FusionToSDLKey(short key);
 
 	std::vector<SDL_Gamepad*> gamepads = {};
+	void AddGamepad(int joystickID);
+	void RemoveGamepad(int joystickID);
+
 private:
 	SDL3Backend* backend = nullptr;
 }; 

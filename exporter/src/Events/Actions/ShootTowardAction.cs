@@ -40,6 +40,7 @@ public class ShootTowardAction : ActionBase
 		}
 
 		result.AppendLine($"    auto instance = *it;");
+		result.AppendLine($"    ((Active*)instance)->animations.SetCurrentSequenceIndex(CValue(6));");
 		result.AppendLine($"    ObjectInstance* newCreatedInstance = CreateInstance(ObjectFactory::Instance().CreateInstance_{StringUtils.SanitizeObjectName(objectInfo.Item2)}_{objectInfo.Item1}(), ((Active*)instance)->GetXActionPoint().GetIntValue(), ((Active*)instance)->GetYActionPoint().GetIntValue(), instance->Layer, 0, {objectInfo.Item1}, 0, true, nullptr);");
 		result.AppendLine($"    {GetSelector(shoot.ObjectInfo, shoot.ShootPos.TypeParent)}.AddInstance(newCreatedInstance);");
 
@@ -51,8 +52,8 @@ public class ShootTowardAction : ActionBase
 		result.AppendLine($"    shootDirection = (int)std::round(angle * (32.0 / (2.0 * 3.14159265358979323846)));");
 		result.AppendLine($"    shootDirection = shootDirection & 31;");
 
-		result.AppendLine($"    ((Active*)newCreatedInstance)->movements.items.clear();");
-		result.AppendLine($"    ((Active*)newCreatedInstance)->movements.items.insert(std::pair<int, Movement*>(0, new BulletMovement(0, true, (1 << shootDirection), {shoot.ShootSpeed})));");
+		result.AppendLine($"    ((Active*)newCreatedInstance)->movements.Deinitialize();");
+		result.AppendLine($"    ((Active*)newCreatedInstance)->movements.items.push_back(new BulletMovement(0, true, (1 << shootDirection), {shoot.ShootSpeed}));");
 		result.AppendLine($"    ((Active*)newCreatedInstance)->movements.GetCurrentMovement()->Instance = newCreatedInstance;");
 		result.AppendLine($"    ((Active*)newCreatedInstance)->movements.GetCurrentMovement()->Initialize();");
 		result.AppendLine($"    ((Active*)newCreatedInstance)->movements.GetCurrentMovement()->OnEnabled();");

@@ -79,7 +79,7 @@ public class ExpressionConverter
 		{ (ObjectType.Game, 11), _ => $"CValue(Width)" }, // VirtualWidth
 		{ (ObjectType.Game, 12), _ => $"CValue(Height)" }, // VirtualHeight
 		{ (ObjectType.Game, 13), _ => "CValue(BackgroundColor)" }, // FrameBkdColor
-		{ (ObjectType.Game, 14), _ => "0" }, // DisplayMode // TODO
+		{ (ObjectType.Game, 14), _ => "CValue(8)" }, // DisplayMode //TODO : acts as DirectX 9
 		{ (ObjectType.Game, 15), _ => "0" }, // PixelShaderVersion // TODO
 
 		//Speaker
@@ -123,7 +123,7 @@ public class ExpressionConverter
 		{ (ObjectType.System, 20), _ => "StringRight(" }, // String Right
 		{ (ObjectType.System, 21), _ => "Mid(" }, // Mid
 		{ (ObjectType.System, 22), _ => "StringLength(" }, // String Length
-	  	{ (ObjectType.System, 23), e => $"CValue({(e.Loader as DoubleExp).FloatValue})" },
+	  	{ (ObjectType.System, 23), e => $"CValue({Convert.ToDouble(((DoubleExp)e.Loader).Value).ToString("0.0###############", System.Globalization.CultureInfo.InvariantCulture)})" },
 		{ (ObjectType.System, 24), e => $"Application::Instance().GetAppData()->GetGlobalValue({GetGlobalValueIndex(e.Loader as GlobalCommon)})" }, // Global Value
 		{ (ObjectType.System, 28), _ => "MathHelper::Trunc(" }, // Int
 		{ (ObjectType.System, 29), _ => "MathHelper::Abs(" }, // Abs(
@@ -193,7 +193,7 @@ public class ExpressionConverter
 				ExpressionLoader loader = (ExpressionLoader)expression.Loader;
 
 				if (loader is StringExp) stringBuilder.Append($"CValue(\"{(loader as StringExp).Value}\")");
-				else if (loader is DoubleExp) stringBuilder.Append($"CValue({(loader as DoubleExp).FloatValue})");
+				else if (loader is DoubleExp) stringBuilder.Append($"CValue({Convert.ToDouble(loader.Value).ToString("0.0###############", System.Globalization.CultureInfo.InvariantCulture)})");
 				else stringBuilder.Append($"CValue({loader.Value})");
 				break;
 			default:
@@ -206,8 +206,7 @@ public class ExpressionConverter
 	{
 		return eventBase != null
 			&& eventBase.ObjectType > 0
-			&& expression.ObjectInfo == eventBase.ObjectInfo
-			&& expression.ObjectInfoList == eventBase.ObjectInfoList;
+			&& expression.ObjectInfo == eventBase.ObjectInfo;
 	}
 
 	private static StringBuilder HandleRuntimeObjectExpr(StringBuilder stringBuilder, Expression expression, EventBase eventBase = null)
@@ -225,6 +224,13 @@ public class ExpressionConverter
 				}
 			case 15: // NObjects (number of this object)
 				return stringBuilder.Append($"CValue({objectSelector}.Size())");
+			case 17: // Get semi transparency ratio
+				{
+					if (UseInstance(expression, eventBase))
+						return stringBuilder.Append("(instance->GetBlendCoefficient() / CValue(255.0 / 128.0))");
+					else
+						return stringBuilder.Append($"({objectSelector}.Count() > 0 ? ((*{objectSelector}.begin())->GetBlendCoefficient() / CValue(255.0 / 128.0)) : 0)");
+				}
 			case 45: // NSelectedObjects (number of selected objects)
 				return stringBuilder.Append($"CValue({objectSelector}.Count())");
 			case 46: // InstanceValue
@@ -281,30 +287,30 @@ public class ExpressionConverter
 			case 13: // Flag(index)
 				{
 					if (UseInstance(expression, eventBase))
-						return stringBuilder.Append($"(({GetObjectClassName(expression.ObjectInfo, expression.ObjectType)}*)instance)->Flags.GetFlag(");
+						return stringBuilder.Append($"(({GetObjectClassName(expression.ObjectInfo, expression.ObjectType)}*)instance)->Flags.GetFlagValue(");
 					else
-						return stringBuilder.Append($"(({GetObjectClassName(expression.ObjectInfo, expression.ObjectType)}*)*({objectSelector}.begin()))->Flags.GetFlag(");
+						return stringBuilder.Append($"({objectSelector}.Count() > 0 ? &(({GetObjectClassName(expression.ObjectInfo, expression.ObjectType)}*)*({objectSelector}.begin()))->Flags : &AlterableFlags::Empty)->GetFlagValue(");
 				}
 			case 30: // AltValN(index)
 				{
 					if (UseInstance(expression, eventBase))
 						return stringBuilder.Append($"(({GetObjectClassName(expression.ObjectInfo, expression.ObjectType)}*)instance)->Values.GetValue(");
 					else
-						return stringBuilder.Append($"(({GetObjectClassName(expression.ObjectInfo, expression.ObjectType)}*)*({objectSelector}.begin()))->Values.GetValue(");
+						return stringBuilder.Append($"({objectSelector}.Count() > 0 ? &(({GetObjectClassName(expression.ObjectInfo, expression.ObjectType)}*)*({objectSelector}.begin()))->Values : &AlterableValues::Empty)->GetValue(");
 				}
 			case 31: // AltStrN$(index)
 				{
 					if (UseInstance(expression, eventBase))
 						return stringBuilder.Append($"(({GetObjectClassName(expression.ObjectInfo, expression.ObjectType)}*)instance)->Strings.GetString(");
 					else
-						return stringBuilder.Append($"(({GetObjectClassName(expression.ObjectInfo, expression.ObjectType)}*)*({objectSelector}.begin()))->Strings.GetString(");
+						return stringBuilder.Append($"({objectSelector}.Count() > 0 ? &(({GetObjectClassName(expression.ObjectInfo, expression.ObjectType)}*)*({objectSelector}.begin()))->Strings : &AlterableStrings::Empty)->GetString(");
 				}
 			case 19: // AltStr (alterable string A-J by fixed index)
 				{
 					if (UseInstance(expression, eventBase))
-						return stringBuilder.Append($"(({GetObjectClassName(expression.ObjectInfo, expression.ObjectType)}*)instance)->Strings.GetString({((ShortExp)expression.Loader).Value})");
+						return stringBuilder.Append($"CValue((({GetObjectClassName(expression.ObjectInfo, expression.ObjectType)}*)instance)->Strings.GetString({((ShortExp)expression.Loader).Value}))");
 					else
-						return stringBuilder.Append($"({objectSelector}.Count() > 0 ? (({GetObjectClassName(expression.ObjectInfo, expression.ObjectType)}*)*({objectSelector}.begin()))->Strings.GetString({((ShortExp)expression.Loader).Value}) : CValue(\"\"))");
+						return stringBuilder.Append($"({objectSelector}.Count() > 0 ? CValue((({GetObjectClassName(expression.ObjectInfo, expression.ObjectType)}*)*({objectSelector}.begin()))->Strings.GetString({((ShortExp)expression.Loader).Value})) : CValue(\"\"))");
 				}
 			case 16: // Alterable Value
 				{
@@ -330,16 +336,16 @@ public class ExpressionConverter
 			case 40: // Object Width
 				{
 					if (UseInstance(expression, eventBase))
-						return stringBuilder.Append($"(({GetObjectClassName(expression.ObjectInfo, expression.ObjectType)}*)instance)->GetWidth()");
+						return stringBuilder.Append($"CValue((({GetObjectClassName(expression.ObjectInfo, expression.ObjectType)}*)instance)->GetWidth())");
 					else
-						return stringBuilder.Append($"({objectSelector}.Count() > 0 ? (({GetObjectClassName(expression.ObjectInfo, expression.ObjectType)}*)*({objectSelector}.begin()))->GetWidth() : CValue(0))");
+						return stringBuilder.Append($"({objectSelector}.Count() > 0 ? CValue((({GetObjectClassName(expression.ObjectInfo, expression.ObjectType)}*)*({objectSelector}.begin()))->GetWidth()) : CValue(0))");
 				}
 			case 41: // Object Height
 				{
 					if (UseInstance(expression, eventBase))
-						return stringBuilder.Append($"(({GetObjectClassName(expression.ObjectInfo, expression.ObjectType)}*)instance)->GetHeight()");
+						return stringBuilder.Append($"CValue((({GetObjectClassName(expression.ObjectInfo, expression.ObjectType)}*)instance)->GetHeight())");
 					else
-						return stringBuilder.Append($"({objectSelector}.Count() > 0 ? (({GetObjectClassName(expression.ObjectInfo, expression.ObjectType)}*)*({objectSelector}.begin()))->GetHeight() : CValue(0))");
+						return stringBuilder.Append($"({objectSelector}.Count() > 0 ? CValue((({GetObjectClassName(expression.ObjectInfo, expression.ObjectType)}*)*({objectSelector}.begin()))->GetHeight()) : CValue(0))");
 				}
 		}
 
@@ -353,7 +359,7 @@ public class ExpressionConverter
 			if (exporter == null)
 			{
 				ObjectCommon? common = Exporter.Instance.GameData.frameitems.GetValueOrDefault(GetObject(expression.ObjectInfo, Exporter.Instance.CurrentFrame).Item1)?.properties as ObjectCommon;
-				Logger.Log($"Extension exporter not found for ObjectInfo {expression.ObjectInfo} ({common?.Identifier ?? ""})");
+				Logger.Log($"Extension exporter not found for ObjectInfo {expression.ObjectInfo} ({common?.Identifier ?? ""})", LogLevel.Error);
 				stringBuilder.Append($"Extension exporter not found for ObjectInfo {expression.ObjectInfo} ({common?.Identifier ?? ""}). ({expression.ObjectType}, {expression.Num})");
 				HandleUnimplemented(stringBuilder, expression, eventBase);
 				return stringBuilder;
@@ -386,6 +392,34 @@ public class ExpressionConverter
 							return stringBuilder.Append("((Active*)instance)->animations.GetCurrentDirection()");
 						else
 							return stringBuilder.Append($"({objectSelector}.Count() > 0 ? ((Active*)*({objectSelector}.begin()))->animations.GetCurrentDirection() : 0)");
+					}
+				case 7: // X Left
+					{
+						if (UseInstance(expression, eventBase))
+							return stringBuilder.Append("((Active*)instance)->GetXLeft()");
+						else
+							return stringBuilder.Append($"({objectSelector}.Count() > 0 ? ((Active*)*({objectSelector}.begin()))->GetXLeft() : 0)");
+					}
+				case 8: // X Right
+					{
+						if (UseInstance(expression, eventBase))
+							return stringBuilder.Append("((Active*)instance)->GetXRight()");
+						else
+							return stringBuilder.Append($"({objectSelector}.Count() > 0 ? ((Active*)*({objectSelector}.begin()))->GetXRight() : 0)");
+					}
+				case 9: // Y Top
+					{
+						if (UseInstance(expression, eventBase))
+							return stringBuilder.Append("((Active*)instance)->GetYTop()");
+						else
+							return stringBuilder.Append($"({objectSelector}.Count() > 0 ? ((Active*)*({objectSelector}.begin()))->GetYTop() : 0)");
+					}
+				case 10: // Y Bottom
+					{
+						if (UseInstance(expression, eventBase))
+							return stringBuilder.Append("((Active*)instance)->GetYBottom()");
+						else
+							return stringBuilder.Append($"({objectSelector}.Count() > 0 ? ((Active*)*({objectSelector}.begin()))->GetYBottom() : 0)");
 					}
 				case 14: // Anim Number
 					{
@@ -442,6 +476,13 @@ public class ExpressionConverter
 		{
 			switch (expression.Num)
 			{
+				case 3: // Speed (real movement speed)
+					{
+						if (UseInstance(expression, eventBase))
+							return stringBuilder.Append($"(({GetObjectClassName(expression.ObjectInfo, expression.ObjectType)}*)instance)->movements.GetCurrentMovement()->GetRealSpeed()");
+						else
+							return stringBuilder.Append($"({objectSelector}.Count() > 0 ? (({GetObjectClassName(expression.ObjectInfo, expression.ObjectType)}*)*({objectSelector}.begin()))->movements.GetCurrentMovement()->GetRealSpeed() : 0)");
+					}
 				case 80: // Value
 					{
 						// TODO: there is most likely something wrong with the way we check for instances,
@@ -451,7 +492,7 @@ public class ExpressionConverter
 						//if (UseInstance(expression, eventBase))
 						//	return stringBuilder.Append("((Counter*)instance)->GetValue()");
 						//else
-							return stringBuilder.Append($"({objectSelector}.Count() > 0 ? ((Counter*)*({objectSelector}.begin()))->GetValue() : CValue(0))");
+						return stringBuilder.Append($"({objectSelector}.Count() > 0 ? ((Counter*)*({objectSelector}.begin()))->GetValue() : CValue(0))");
 					}
 				case 81: // minvalue
 					{
@@ -530,7 +571,7 @@ public class ExpressionConverter
 	{
 
 		result.Append($"/* Expression not found: ({expression.ObjectType}, {expression.Num}) */");
-		Logger.Log($"No expresion match, ObjectType: {expression.ObjectType}, Num: {expression.Num}");
+		Logger.Log($"No expresion match, ObjectType: {expression.ObjectType}, Num: {expression.Num}", LogLevel.Error);
 	}
 
 	public static string ConvertExpression(ExpressionParameter expressions, EventBase eventBase = null)

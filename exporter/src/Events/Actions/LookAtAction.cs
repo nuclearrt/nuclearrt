@@ -15,10 +15,12 @@ public class LookAtAction : ActionBase
 		result.AppendLine($"for (ObjectIterator it({GetSelector(eventBase.ObjectInfo, eventBase.ObjectType)}); !it.end(); ++it) {{");
 		result.AppendLine($"    auto instance = *it;");
 		Position position = (Position)eventBase.Items[0].Loader;
-		if (position.ObjectInfoParent == ushort.MaxValue) {
+		if (position.ObjectInfoParent == ushort.MaxValue)
+		{
 			result.AppendLine($"    ((Active*)instance)->movements.GetCurrentMovement()->LookAtPoint({position.X}, {position.Y});");
 		}
-		else {
+		else
+		{
 			result.AppendLine($"    if ({GetSelector((int)position.ObjectInfoParent, position.TypeParent)}.Count() > 0) {{");
 			result.AppendLine($"        auto parent = *({GetSelector((int)position.ObjectInfoParent, position.TypeParent)}.begin());");
 			result.AppendLine($"        ((Active*)instance)->movements.GetCurrentMovement()->LookAtObject(parent, {position.X}, {position.Y});");

@@ -13,6 +13,9 @@
 #include "ObjectInstance.h"
 #include "ObjectSelector.h"
 #include "Timer.h"
+#include "Transition.h"
+
+#define FRAME_FLAG_DISPLAY_FRAME_NAME 0x00000001
 
 class Frame {
 public:
@@ -32,8 +35,14 @@ public:
 
 	int BackgroundColor = 0;
 
+	int Flags = 0;
+
+	std::shared_ptr<TransitionData> FadeIn;
+	std::shared_ptr<TransitionData> FadeOut;
+
 	std::vector<Layer> Layers;
 
+	std::vector<ObjectSelector*> Selectors;
 	std::unordered_map<unsigned int, ObjectInstance*> ObjectInstances;
 	unsigned int MaxObjectInstanceHandle = 0;
 	
@@ -70,6 +79,9 @@ public:
 	void MarkForDeletion(ObjectInstance* instance) {
 		if (instance) {
 			instancesMarkedForDeletion.push_back(instance->Handle);
+			for (ObjectSelector* selector : Selectors) {
+				selector->RemoveInstance(instance->Handle);
+			}
 		}
 	}
 

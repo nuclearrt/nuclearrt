@@ -29,6 +29,8 @@ public:
 	int FusionToSDLKey(short key);
 
 	std::vector<SDL_GameController*> gamepads = {};
+	void AddGamepad(int deviceIndex);
+	void RemoveGamepad(int instanceID);
 
 #ifdef PLATFORM_SWITCH
 	int touchX = 0;

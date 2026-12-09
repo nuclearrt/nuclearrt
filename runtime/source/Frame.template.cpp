@@ -17,7 +17,10 @@ void GeneratedFrame{{ FRAME_INDEX }}::Initialize() {
 
 	Width = {{ FRAME_WIDTH }};
 	Height = {{ FRAME_HEIGHT }};
+	Flags = {{ FRAME_FLAGS }};
 	BackgroundColor = {{ FRAME_BACKGROUND_COLOR }};
+
+	{{ FRAME_TRANSITIONS }}
 
 	{{ LAYER_INIT }}
 

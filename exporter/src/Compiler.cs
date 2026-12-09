@@ -1,4 +1,7 @@
 using System.Diagnostics;
+using System.Text;
+using CTFAK.Utils;
+using Microsoft.Win32;
 
 public class Compiler
 {
@@ -8,24 +11,26 @@ public class Compiler
 
 		if (buildType == BuildType.WindowsDebug || buildType == BuildType.WindowsRelease)
 		{
+			string config = buildType == BuildType.WindowsDebug ? "Debug" : "Release";
 			DirectoryInfo buildDir = new DirectoryInfo(Path.Combine(outputPath.FullName, "build", "windows"));
 			buildDir.Create();
 
-			CTFAK.Utils.Logger.Log($"Running CMake to generate the project files...");
-			int cmakeExitCode = RunProcess("cmake", "../..", Path.Combine(outputPath.FullName, "build", "windows"));
+			Logger.Log($"Running CMake to generate the project files...");
+			string buildTypeArg = IsToolchainComponentInstalled("Ninja") ? "" : " -DCMAKE_BUILD_TYPE=" + config;
+			int cmakeExitCode = RunProcess(GetCMakeExecutablePath(), GetToolchainConfig() + buildTypeArg + " ../..", buildDir.FullName);
 
 			if (cmakeExitCode != 0)
 			{
-				CTFAK.Utils.Logger.Log($"CMake failed with exit code {cmakeExitCode}");
+				Logger.Log($"CMake failed with exit code {cmakeExitCode}", LogLevel.Error);
 				throw new Exception("CMake failed to generate the project files");
 			}
 
-			CTFAK.Utils.Logger.Log($"Building...");
-			int buildExitCode = RunProcess("cmake", "--build . --config " + (buildType == BuildType.WindowsDebug ? "Debug" : "Release"), Path.Combine(outputPath.FullName, "build", "windows"));
+			Logger.Log($"Building...");
+			int buildExitCode = RunProcess(GetCMakeExecutablePath(), "--build . --parallel --config " + config, buildDir.FullName);
 
 			if (buildExitCode != 0)
 			{
-				CTFAK.Utils.Logger.Log($"Build failed with exit code {buildExitCode}");
+				Logger.Log($"Build failed with exit code {buildExitCode}", LogLevel.Error);
 				throw new Exception("Build failed");
 			}
 
@@ -35,21 +40,21 @@ public class Compiler
 			DirectoryInfo buildDir = new DirectoryInfo(Path.Combine(outputPath.FullName, "build", "web"));
 			buildDir.Create();
 
-			CTFAK.Utils.Logger.Log($"Running emcmake cmake to generate the project files...");
-			int cmakeExitCode = RunProcess("cmd.exe", "/c emcmake cmake ../.. -DCMAKE_BUILD_TYPE=Release -G Ninja", Path.Combine(outputPath.FullName, "build", "web"));
+			Logger.Log($"Running emcmake cmake to generate the project files...");
+			int cmakeExitCode = RunProcess(GetEmsdkEmcmakeExecutablePath(), GetCMakeExecutablePath() + " ../.. " + GetToolchainConfig(true), buildDir.FullName);
 
 			if (cmakeExitCode != 0)
 			{
-				CTFAK.Utils.Logger.Log($"CMake failed with exit code {cmakeExitCode}");
+				Logger.Log($"CMake failed with exit code {cmakeExitCode}", LogLevel.Error);
 				throw new Exception("CMake failed to generate the project files");
 			}
 
-			CTFAK.Utils.Logger.Log($"Building...");
-			int buildExitCode = RunProcess("cmd.exe", "/c cmake --build . --config Release", Path.Combine(outputPath.FullName, "build", "web"));
+			Logger.Log($"Building...");
+			int buildExitCode = RunProcess(GetCMakeExecutablePath(), "--build . --parallel --config Release", buildDir.FullName);
 
 			if (buildExitCode != 0)
 			{
-				CTFAK.Utils.Logger.Log($"Build failed with exit code {buildExitCode}");
+				Logger.Log($"Build failed with exit code {buildExitCode}", LogLevel.Error);
 				throw new Exception("Build failed");
 			}
 		}
@@ -63,7 +68,7 @@ public class Compiler
 			int wslExitCode = RunProcess("wsl", command);
 			if (wslExitCode != 0)
 			{
-				CTFAK.Utils.Logger.Log($"WSL failed with exit code {wslExitCode}");
+				Logger.Log($"WSL failed with exit code {wslExitCode}", LogLevel.Error);
 				throw new Exception("WSL failed to generate the project files");
 			}
 		}
@@ -94,7 +99,7 @@ public class Compiler
 		{
 			if (e.Data != null)
 			{
-				CTFAK.Utils.Logger.Log(e.Data);
+				Logger.Log(e.Data);
 			}
 		};
 
@@ -102,7 +107,7 @@ public class Compiler
 		{
 			if (e.Data != null)
 			{
-				CTFAK.Utils.Logger.Log(e.Data);
+				Logger.Log(e.Data);
 			}
 		};
 
@@ -111,5 +116,63 @@ public class Compiler
 		process.WaitForExit();
 
 		return process.ExitCode;
+	}
+
+	static string GetCMakeExecutablePath()
+	{
+		if (IsToolchainComponentInstalled("CMake"))
+		{
+			return Path.Combine(GetToolchainDirectory()?.FullName ?? string.Empty, "cmake", "bin", "cmake.exe");
+		}
+		return "cmake";
+	}
+
+	static string GetEmsdkEmcmakeExecutablePath()
+	{
+		if (IsToolchainComponentInstalled("Emsdk"))
+		{
+			return Path.Combine(GetToolchainDirectory()?.FullName ?? string.Empty, "emsdk", "upstream", "emscripten", "emcmake.exe");
+		}
+		return "emcmake";
+	}
+
+	static string GetToolchainConfig(bool isWebBuild = false)
+	{
+		StringBuilder config = new();
+
+		if (IsToolchainComponentInstalled("Ninja"))
+		{
+			if (isWebBuild)
+			{
+				config.Append($"-G \"Ninja\" ");
+				config.Append($"-DCMAKE_BUILD_TYPE=\"Release\" ");
+			}
+			else
+			{
+				config.Append($"-G \"Ninja Multi-Config\" ");
+				config.Append($"-DCMAKE_CONFIGURATION_TYPES=\"Debug;Release\" ");
+			}
+
+			config.Append($"-DCMAKE_MAKE_PROGRAM=\"{Path.Combine(GetToolchainDirectory()?.FullName, "ninja", "ninja.exe")}\" ");
+		}
+
+		if (!isWebBuild && IsToolchainComponentInstalled("Zig"))
+		{
+			config.Append($"-DCMAKE_TOOLCHAIN_FILE=\"{Path.Combine(GetToolchainDirectory().FullName, "zig", "zig-toolchain.cmake")}\" ");
+		}
+
+		return config.ToString();
+	}
+
+	static bool IsToolchainComponentInstalled(string componentName)
+	{
+		using RegistryKey? key = Registry.LocalMachine.OpenSubKey("Software\\shishkabob\\NuclearRT\\Toolchain");
+		return key != null && key.GetValue($"Has{componentName}") as int? == 1;
+	}
+
+	static DirectoryInfo? GetToolchainDirectory()
+	{
+		using RegistryKey? key = Registry.LocalMachine.OpenSubKey("Software\\shishkabob\\NuclearRT\\Toolchain");
+		return key != null ? new DirectoryInfo(key.GetValue($"InstallDir") as string ?? string.Empty) : null;
 	}
 }

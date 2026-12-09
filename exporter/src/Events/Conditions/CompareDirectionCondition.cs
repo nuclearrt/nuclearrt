@@ -2,7 +2,7 @@ using System.Text;
 using CTFAK.CCN.Chunks.Frame;
 using CTFAK.MMFParser.EXE.Loaders.Events.Parameters;
 
-public class CompareDirectionCondition: ConditionBase
+public class CompareDirectionCondition : ConditionBase
 {
 	public override int[] ObjectType { get; set; } = [2];
 	public override int Num { get; set; } = -8;

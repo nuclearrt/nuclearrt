@@ -22,7 +22,7 @@ public class AppDataExporter : BaseExporter
 		appData = appData.Replace("{{ anti_aliasing_when_resizing }}", GameData.ExtHeader.Flags.GetFlag("AntiAliasingWhenResizing") ? "true" : "false");
 		appData = appData.Replace("{{ sample_over_frame }}", GameData.header.NewFlags.GetFlag("SamplesOverFrames") ? "true" : "false");
 		appData = appData.Replace("{{ multi_samples }}", GameData.header.Flags.GetFlag("MultiSamples") ? "true" : "false");
-		appData = appData.Replace("{{ sample_unfocused }}", GameData.header.NewFlags.GetFlag("PlaySamplesWhenUnfocused") ? "true" : "false" );
+		appData = appData.Replace("{{ sample_unfocused }}", GameData.header.NewFlags.GetFlag("PlaySamplesWhenUnfocused") ? "true" : "false");
 
 		appData = appData.Replace("{{ global_values }}", BuildGlobalValues());
 		appData = appData.Replace("{{ global_strings }}", BuildGlobalStrings());

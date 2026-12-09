@@ -12,11 +12,13 @@ public class AnimationSequenceAction : ActionBase
 		StringBuilder result = new StringBuilder();
 
 		string sequenceValue = "";
-		if (eventBase.Items[0].Loader is Short shortLoader) {
-			sequenceValue = shortLoader.Value.ToString();
+		if (eventBase.Items[0].Loader is Short shortLoader)
+		{
+			sequenceValue = $"CValue({shortLoader.Value})";
 		}
-		else if (eventBase.Items[0].Loader is ExpressionParameter expressionParameter) {
-			sequenceValue = ExpressionConverter.ConvertExpression(expressionParameter, eventBase) + ".GetIntValue()";
+		else if (eventBase.Items[0].Loader is ExpressionParameter expressionParameter)
+		{
+			sequenceValue = ExpressionConverter.ConvertExpression(expressionParameter, eventBase);
 		}
 
 		result.AppendLine($"for (ObjectIterator it({GetSelector(eventBase.ObjectInfo, eventBase.ObjectType)}); !it.end(); ++it) {{");

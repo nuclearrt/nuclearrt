@@ -157,7 +157,7 @@ bool Input::IsControlsDown(int player, short control)
 
 		for (int i = 0; i < 8; i++)
 		{
-			if ((control & (1 << i)) != 0 && (m_gamepadState[m_currIndex][player] & (1 << i)) == 0)
+			if ((control & (1 << i)) != 0 && (m_gamepadState[m_currIndex][controlType - 1] & (1 << i)) == 0)
 				return false;
 		}
 		return true;
@@ -185,7 +185,7 @@ bool Input::IsControlsPressed(int player, short control)
 		{
 			if ((control & (1 << i)) == 0)
 				continue;
-			if ((m_gamepadState[m_currIndex][player] & (1 << i)) != 0 && (m_gamepadState[m_currIndex ^ 1][player] & (1 << i)) == 0)
+			if ((m_gamepadState[m_currIndex][controlType - 1] & (1 << i)) != 0 && (m_gamepadState[m_currIndex ^ 1][controlType - 1] & (1 << i)) == 0)
 				return true;
 		}
 		return false;

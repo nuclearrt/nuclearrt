@@ -1,228 +1,289 @@
 #include "PathMovement.h"
 
-#include <cmath>
+#include "Application.h"
+#include "Frame.h"
 
 void PathMovement::Initialize() {
-	originX = Instance->GetX().GetIntValue();
-	originY = Instance->GetY().GetIntValue();
-	currentNodeIndex = 0;
+	InitPath();
 }
 
 void PathMovement::OnEnabled() {
-	originX = Instance->GetX().GetIntValue();
-	originY = Instance->GetY().GetIntValue();
-	currentNodeIndex = 0;
-	movingForward = true;
-	stopped = false;
+	InitPath();
 }
 
-void PathMovement::Start() {
-	stopped = false;
+void PathMovement::InitPath() {
+	startX = Instance->GetX().GetIntValue();
+	startY = Instance->GetY().GetIntValue();
+	lastX = startX;
+	lastY = startY;
+
+	speed = 0;
+	stopSpeed = 0;
+	pauseMs = 0.0;
+	pendingPause = 0;
+	backwards = false;
+	moveNumber = 0;
+	segmentDistance = 0.0;
+	nodeReachedThisTick = false;
+	endReachedThisTick = false;
+	reachedNodeName.clear();
+
+	if (Nodes.empty()) {
+		segmentOriginX = segmentDestX = startX;
+		segmentOriginY = segmentDestY = startY;
+		segmentLength = 0.0;
+		Stop();
+		return;
+	}
+
+	GoForward(0);
+	if (!MovingAtStart) {
+		Stop();
+	}
 }
 
 void PathMovement::Stop() {
-	stopped = true;
+	if (stopSpeed == 0) {
+		stopSpeed = speed | STOP_FLAG;
+	}
+	speed = 0;
+}
+
+void PathMovement::Start() {
+	if ((stopSpeed & STOP_FLAG) != 0) {
+		speed = stopSpeed & 0x7FFF;
+		pauseMs = 0.0;
+		stopSpeed = 0;
+	}
+}
+
+void PathMovement::SetCurrentSpeed(int newSpeed) {
+	if (newSpeed < 0) newSpeed = 0;
+	if (newSpeed > 250) newSpeed = 250;
+	speed = newSpeed;
+}
+
+void PathMovement::GoForward(int number) {
+	if (number < 0 || number >= static_cast<int>(Nodes.size())) {
+		Stop();
+		return;
+	}
+
+	const PathNode& node = Nodes[number];
+	backwards = false;
+	moveNumber = number;
+	pendingPause = node.Pause;
+
+	segmentOriginX = Instance->GetX().GetIntValue();
+	segmentOriginY = Instance->GetY().GetIntValue();
+	segmentDestX = segmentOriginX + node.DestinationX;
+	segmentDestY = segmentOriginY + node.DestinationY;
+
+	direction = node.Direction & 31;
+	Branch();
+}
+
+void PathMovement::GoBackward(int number) {
+	if (number < 0 || number >= static_cast<int>(Nodes.size())) {
+		Stop();
+		return;
+	}
+
+	const PathNode& node = Nodes[number];
+	backwards = true;
+	moveNumber = number;
+
+	segmentOriginX = Instance->GetX().GetIntValue();
+	segmentOriginY = Instance->GetY().GetIntValue();
+	segmentDestX = segmentOriginX - node.DestinationX;
+	segmentDestY = segmentOriginY - node.DestinationY;
+
+	direction = (node.Direction + 16) & 31;
+	Branch();
+}
+
+void PathMovement::Branch() {
+	const PathNode& node = Nodes[moveNumber];
+
+	const double dx = static_cast<double>(node.DestinationX);
+	const double dy = static_cast<double>(node.DestinationY);
+
+	segmentLength = std::sqrt(dx * dx + dy * dy);
+	segmentDistance = 0.0;
+
+	int newSpeed = node.Speed;
+	pauseMs = 0.0;
+	if (pendingPause != 0) {
+		pauseMs = pendingPause * 20.0;
+		newSpeed |= STOP_FLAG;
+		stopSpeed = newSpeed;
+	}
+	pendingPause = 0;
+
+	if (stopSpeed != 0) {
+		newSpeed = 0;
+	}
+	speed = newSpeed & 0xFF;
+}
+
+void PathMovement::TheEnd() {
+	speed = 0;
+	stopSpeed = 0;
+}
+
+void PathMovement::RepositionAtEndIfNeeded() {
+	if (RepositionAtEnd) {
+		SetPosition(startX, startY);
+	}
+}
+
+void PathMovement::NextNode() {
+	const int count = static_cast<int>(Nodes.size());
+	int number = moveNumber;
+	segmentDistance = 0.0;
+	reachedNodeName.clear();
+
+	if (!backwards) {
+		number++;
+		if (number < count) {
+			reachedNodeName = Nodes[number].Name;
+			GoForward(number);
+			FireNodeEvents(false);
+			return;
+		}
+
+		// end of the path going forwards
+		moveNumber = number;
+		if (ReverseAtEnd) {
+			number--;
+			if (number >= 0 && number < count) {
+				reachedNodeName = Nodes[number].Name;
+			}
+			GoBackward(number);
+			FireNodeEvents(true);
+			return;
+		}
+		RepositionAtEndIfNeeded();
+		if (!Loop) {
+			TheEnd();
+			FireNodeEvents(true);
+			return;
+		}
+		GoForward(0);
+		FireNodeEvents(true);
+		return;
+	}
+
+	// arrived at the start point of the step just walked
+	if (number >= 0 && number < count) {
+		reachedNodeName = Nodes[number].Name;
+		pendingPause = Nodes[number].Pause;
+	}
+	number--;
+	if (number >= 0) {
+		GoBackward(number);
+		FireNodeEvents(false);
+		return;
+	}
+
+	RepositionAtEndIfNeeded();
+	if (!Loop) {
+		TheEnd();
+		FireNodeEvents(false);
+		return;
+	}
+	GoForward(0);
+	FireNodeEvents(false);
+}
+
+void PathMovement::FireNodeEvents(bool endOfPath) {
+	nodeReachedThisTick = true;
+	if (endOfPath) {
+		endReachedThisTick = true;
+	}
+
+	auto& frame = Application::Instance().GetCurrentFrame();
+	if (frame != nullptr) {
+		const int type = static_cast<int>(Instance->Type);
+		frame->GenerateEvent(type, -20, Instance); // node reached
+		frame->GenerateEvent(type, -35, Instance); // named node reached
+		if (endOfPath) {
+			frame->GenerateEvent(type, -21, Instance); // end of path
+		}
+	}
+
+	SyncExternalPosition();
+}
+
+void PathMovement::SetPosition(int x, int y) {
+	Instance->SetX(CValue(x));
+	Instance->SetY(CValue(y));
+	lastX = x;
+	lastY = y;
+}
+
+void PathMovement::SyncExternalPosition() {
+	const int curX = Instance->GetX().GetIntValue();
+	const int curY = Instance->GetY().GetIntValue();
+	if (curX == lastX && curY == lastY) {
+		return;
+	}
+
+	const int offX = curX - lastX;
+	const int offY = curY - lastY;
+	segmentOriginX += offX;
+	segmentOriginY += offY;
+	segmentDestX += offX;
+	segmentDestY += offY;
+	startX += offX;
+	startY += offY;
+	lastX = curX;
+	lastY = curY;
 }
 
 void PathMovement::Update(float deltaTime) {
+	nodeReachedThisTick = false;
+	endReachedThisTick = false;
+
 	if (Nodes.empty()) {
 		return;
 	}
 
-	if (stopped) {
-		return;
-	}
+	SyncExternalPosition();
 
-	if (currentNodeIndex >= static_cast<int>(Nodes.size())) {
-		if (Loop) {
-			bool wasMovingForward = movingForward;
-			
-			if (RepositionAtEnd) {
-				Instance->SetX(CValue(originX));
-				Instance->SetY(CValue(originY));
-			} else {
-				if (!ReverseAtEnd) {
-					originX = static_cast<int>(Instance->GetX().GetIntValue());
-					originY = static_cast<int>(Instance->GetY().GetIntValue());
-				}
-			}
-
-			if (ReverseAtEnd) {
-				movingForward = !movingForward;
-				if (wasMovingForward && !movingForward && !RepositionAtEnd) {
-					int endX = originX;
-					int endY = originY;
-					for (size_t i = 0; i < Nodes.size(); ++i) {
-						endX += Nodes[i].DestinationX;
-						endY += Nodes[i].DestinationY;
-					}
-					Instance->SetX(CValue(endX));
-					Instance->SetY(CValue(endY));
-				}
-			}
-
-			if (movingForward) {
-				currentNodeIndex = 0;
-			} else {
-				currentNodeIndex = static_cast<int>(Nodes.size()) - 1;
-			}
-
-		} else {
-			bool wasMovingForward = movingForward;
-			
-			if (RepositionAtEnd) {
-				Instance->SetX(CValue(originX));
-				Instance->SetY(CValue(originY));
-			} else {
-				if (!ReverseAtEnd) {
-					originX = static_cast<int>(Instance->GetX().GetIntValue());
-					originY = static_cast<int>(Instance->GetY().GetIntValue());
-				}
-			}
-
-			if (ReverseAtEnd) {
-				movingForward = !movingForward;
-				if (wasMovingForward && !movingForward && !RepositionAtEnd) {
-					int endX = originX;
-					int endY = originY;
-					for (size_t i = 0; i < Nodes.size(); ++i) {
-						endX += Nodes[i].DestinationX;
-						endY += Nodes[i].DestinationY;
-					}
-					Instance->SetX(CValue(endX));
-					Instance->SetY(CValue(endY));
-				}
-				
-				if (movingForward) {
-					currentNodeIndex = 0;
-				} else {
-					currentNodeIndex = static_cast<int>(Nodes.size()) - 1;
-				}
-			} else {
-				stopped = true;
-				return;
-			}
+	if (speed == 0) {
+		if (pauseMs <= 0.0) {
+			return;
 		}
-	}
-	
-	if (currentNodeIndex < 0 && !movingForward) {
-		float dx = static_cast<float>(originX) - Instance->GetX().GetIntValue();
-		float dy = static_cast<float>(originY) - Instance->GetY().GetIntValue();
-		float distanceToOrigin = sqrtf(dx * dx + dy * dy);
-		
-		if (distanceToOrigin <= 0.0001f) {
-			Instance->SetX(CValue(originX));
-			Instance->SetY(CValue(originY));
-			
-			if (Loop && ReverseAtEnd) {
-				movingForward = !movingForward;
-				currentNodeIndex = 0;
-			} else if (Loop) {
-				movingForward = !movingForward;
-				currentNodeIndex = 0;
-			} else {
-				stopped = true;
-				return;
-			}
-		} else {
-			float scaledDelta = deltaTime * 10.0f;
-			int nodeSpeed = Nodes.empty() ? MinimumSpeed : static_cast<int>(Nodes[0].Speed);
-			if (nodeSpeed < MinimumSpeed) nodeSpeed = MinimumSpeed;
-			if (nodeSpeed > MaximumSpeed) nodeSpeed = MaximumSpeed;
-			
-			float step = nodeSpeed * scaledDelta;
-			if (step >= distanceToOrigin) {
-				Instance->SetX(CValue(originX));
-				Instance->SetY(CValue(originY));
-				
-				if (Loop && ReverseAtEnd) {
-					movingForward = !movingForward;
-					currentNodeIndex = 0;
-				} else if (Loop) {
-					movingForward = !movingForward;
-					currentNodeIndex = 0;
-				} else {
-					stopped = true;
-					return;
-				}
-			} else {
-				float nx = dx / distanceToOrigin;
-				float ny = dy / distanceToOrigin;
-				Instance->SetX(CValue(Instance->GetX().GetIntValue() + nx * step));
-				Instance->SetY(CValue(Instance->GetY().GetIntValue() + ny * step));
-			}
+		pauseMs -= static_cast<double>(deltaTime) * 1000.0;
+		if (pauseMs > 0.0) {
+			return;
 		}
-		return;
+		pauseMs = 0.0;
+		speed = stopSpeed & 0xFF;
+		stopSpeed = 0;
 	}
 
-	int targetX = originX;
-	int targetY = originY;
-	if (movingForward) {
-		for (int i = 0; i <= currentNodeIndex; ++i) {
-			targetX += Nodes[i].DestinationX;
-			targetY += Nodes[i].DestinationY;
+	double frames = static_cast<double>(deltaTime) * 60.0;
+	int guard = static_cast<int>(Nodes.size()) * 2 + 2;
+
+	while (frames > 0.0 && speed > 0 && guard-- > 0) {
+		const double pixelsPerFrame = speed / 8.0;
+		const double travel = frames * pixelsPerFrame;
+
+		if (segmentDistance + travel < segmentLength) {
+			segmentDistance += travel;
+			const double whole = std::floor(segmentDistance);
+			const double fx = static_cast<double>(segmentDestX - segmentOriginX) / segmentLength;
+			const double fy = static_cast<double>(segmentDestY - segmentOriginY) / segmentLength;
+			SetPosition(segmentOriginX + static_cast<int>(whole * fx),
+			            segmentOriginY + static_cast<int>(whole * fy));
+			return;
 		}
-	} else {
-		for (int i = 0; i <= currentNodeIndex; ++i) {
-			targetX += Nodes[i].DestinationX;
-			targetY += Nodes[i].DestinationY;
-		}
+
+		// spend the leftover time on the next step
+		frames -= (segmentLength - segmentDistance) / pixelsPerFrame;
+		SetPosition(segmentDestX, segmentDestY);
+		NextNode();
 	}
-
-	deltaTime *= 10.0f;
-
-	float dx = static_cast<float>(targetX) - Instance->GetX().GetIntValue();
-	float dy = static_cast<float>(targetY) - Instance->GetY().GetIntValue();
-	float distanceToTarget = sqrtf(dx * dx + dy * dy);
-
-	if (distanceToTarget <= 0.0001f) {
-		Instance->SetX(CValue(targetX));
-		Instance->SetY(CValue(targetY));
-		currentNodeIndex += movingForward ? 1 : -1;
-		return;
-	}
-
-	int nodeSpeed = static_cast<int>(Nodes[currentNodeIndex].Speed);
-	if (nodeSpeed < MinimumSpeed) nodeSpeed = MinimumSpeed;
-	if (nodeSpeed > MaximumSpeed) nodeSpeed = MaximumSpeed;
-
-	float step = nodeSpeed * deltaTime;
-	if (step >= distanceToTarget) {
-		Instance->SetX(CValue(targetX));
-		Instance->SetY(CValue(targetY));
-		currentNodeIndex += movingForward ? 1 : -1;
-	} else {
-		float nx = dx / distanceToTarget;
-		float ny = dy / distanceToTarget;
-		Instance->SetX(CValue(Instance->GetX().GetIntValue() + nx * step));
-		Instance->SetY(CValue(Instance->GetY().GetIntValue() + ny * step));
-	}
-}
-
-CValue PathMovement::GetRealSpeed() {
-	if (Nodes.empty()) {
-		return CValue(0);
-	}
-
-	if (stopped) {
-		return CValue(0);
-	}
-
-	if (currentNodeIndex >= static_cast<int>(Nodes.size()) || currentNodeIndex < 0) {
-		return CValue(0);
-	}
-
-	return CValue(Nodes[currentNodeIndex].Speed);
-}
-
-int PathMovement::GetMovementDirection() {
-	if (Nodes.empty()) {
-		return 0;
-	}
-
-	if (currentNodeIndex >= static_cast<int>(Nodes.size()) || currentNodeIndex < 0) {
-		return 0;
-	}
-
-	return static_cast<int>(Nodes[currentNodeIndex].Direction);
 }

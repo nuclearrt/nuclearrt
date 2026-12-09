@@ -1,6 +1,6 @@
 #pragma once
 
-#ifdef _DEBUG
+#ifdef NUCLEAR_DEBUG_UI
 
 #include <string>
 #include <memory>
@@ -35,6 +35,7 @@ private:
 	DebugUI& operator=(const DebugUI&) = delete;
 
 	void RenderWindows();
+	void RenderAppWindow();
 	void RenderMetrics();
 	
 	bool enabled = false;

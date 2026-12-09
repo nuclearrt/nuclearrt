@@ -8,19 +8,15 @@ namespace NuclearRTExporter
 	{
 		public static string[] StartupArgs { get; private set; } = Array.Empty<string>();
 
-		// Initialization code. Don't use any Avalonia, third-party APIs or any
-		// STA threading model dependencies here, as they may not be initialized yet.
 		public static void Main(string[] args)
 		{
 			StartupArgs = args;
 			BuildAvaloniaApp().StartWithClassicDesktopLifetime(args);
 		}
 
-		// Avalonia configuration, don't remove; also used by visual designer.
-		public static AppBuilder BuildAvaloniaApp()
-				=> AppBuilder.Configure<App>()
-						.UsePlatformDetect()
-						.LogToTrace();
+		public static AppBuilder BuildAvaloniaApp() => AppBuilder.Configure<App>()
+			.UsePlatformDetect()
+			.LogToTrace();
 
 		public static ExportSettings? ParseArguments()
 		{
@@ -79,19 +75,19 @@ namespace NuclearRTExporter
 				// Validate inputs
 				if (string.IsNullOrEmpty(settings.CcnPath))
 				{
-					Log("CCN path cannot be empty!");
+					Logger.Log("CCN path cannot be empty!", LogLevel.Error);
 					return false;
 				}
 
 				if (!File.Exists(settings.CcnPath))
 				{
-					Log("CCN file does not exist!");
+					Logger.Log("CCN file does not exist!", LogLevel.Error);
 					return false;
 				}
 
 				if (string.IsNullOrEmpty(settings.OutputPath))
 				{
-					Log("Output path cannot be empty!");
+					Logger.Log("Output path cannot be empty!", LogLevel.Error);
 					return false;
 				}
 
@@ -112,50 +108,44 @@ namespace NuclearRTExporter
 
 				if (!runtimeBaseDir.Name.Equals("runtime", StringComparison.OrdinalIgnoreCase))
 				{
-					Log("Runtime base directory not found!");
+					Logger.Log("Runtime base directory not found!", LogLevel.Error);
 					return false;
 				}
-				Log("Runtime base directory: " + runtimeBaseDir.FullName);
 
-				Log("Reading .ccn file...");
+				Logger.Log("Runtime base directory: " + runtimeBaseDir.FullName);
+
+				Logger.Log("Reading .ccn file...");
 				CCNFileReader ccnReader = new CCNFileReader();
 				ccnReader.LoadGame(settings.CcnPath);
 
 				//Read MFA file
-				Log("Reading .mfa file...");
+				Logger.Log("Reading .mfa file...");
 				MFAFileReader mfaReader = new MFAFileReader();
-				mfaReader.LoadGame(ccnReader.game.editorFilename);
+				mfaReader.LoadGame(ccnReader.Data.editorFilename);
 
-				// Export and rewrite game data in the runtime code
-				Log("Exporting with C++ runtime...");
-				Exporter exporter = new Exporter(ccnReader, mfaReader, runtimeBaseDir, outputDir);
+				ProjectConfig config = ProjectConfig.Load(ccnReader.Data.editorFilename, ccnReader.Data, mfaReader.Data);
+
+				Logger.Log("Exporting...");
+				Exporter exporter = new Exporter(ccnReader, mfaReader, config, runtimeBaseDir, outputDir);
 				exporter.Export();
 
-				// Extract the resources from the game data and write them to a pak file
-				Log("Extracting resources...");
+				Logger.Log("Extracting resources...");
 				PakBuilder pakBuilder = new PakBuilder();
 				pakBuilder.Build(ccnReader, mfaReader, outputDir);
 
-				// Compile the project
-				Log("Compiling project...");
+				Logger.Log("Compiling project...");
 				Compiler compiler = new Compiler();
 				compiler.Compile(settings.BuildType, outputDir);
 
-				Log("Export completed successfully!");
+				Logger.Log("Export completed successfully!");
 				return true;
 			}
 			catch (Exception ex)
 			{
-				Log($"Export failed: {ex.Message}");
-				Log(ex.StackTrace);
+				Logger.Log($"Export failed: {ex.Message}", LogLevel.Error);
+				Logger.Log(ex.StackTrace, LogLevel.Error);
 				return false;
 			}
-		}
-
-		// Log a message to the console or UI
-		public void Log(string message)
-		{
-			CTFAK.Utils.Logger.Log(message);
 		}
 	}
 }

@@ -1,26 +1,35 @@
-using System;
-using System.IO;
-using System.Threading.Tasks;
+using System.Collections.Concurrent;
 using Avalonia.Controls;
-using Avalonia.Interactivity;
-using Avalonia.Platform.Storage;
+using Avalonia.Controls.Documents;
+using Avalonia.Media;
 using Avalonia.Threading;
+using CTFAK.Utils;
 
 namespace NuclearRTExporter
 {
 	public partial class MainWindow : Window
 	{
+		private static readonly IBrush WarningBrush = new SolidColorBrush(Color.Parse("#FFCC00"));
+		private static readonly IBrush ErrorBrush = new SolidColorBrush(Color.Parse("#FF5555"));
+
 		private TextBlock? logTextBlock;
 		private ScrollViewer? logScrollViewer;
 
 		private bool exportSuccess = false;
+
+		private const int MaxLogLines = 2000;
+		private readonly ConcurrentQueue<LogEntry> pendingLogs = new();
+		private readonly Queue<LogEntry> logLines = new();
+		private DispatcherTimer? logFlushTimer;
+
+		private readonly record struct LogEntry(string Text, LogLevel Level);
 
 		public MainWindow()
 		{
 			InitializeComponent();
 			InitializeControls();
 
-			CTFAK.Utils.Logger.SetUILogAction(Log);
+			Logger.OnLogged += (log, level) => Log(log, level);
 
 			var exportSettings = Program.ParseArguments();
 
@@ -59,6 +68,9 @@ namespace NuclearRTExporter
 		{
 			logTextBlock = this.FindControl<TextBlock>("LogTextBlock");
 			logScrollViewer = this.FindControl<ScrollViewer>("LogScrollViewer");
+
+			logFlushTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(100), DispatcherPriority.Background, (_, _) => FlushLogs());
+			logFlushTimer.Start();
 		}
 
 		private async Task StartExport(ExportSettings settings)
@@ -75,36 +87,51 @@ namespace NuclearRTExporter
 
 		private void RunExport(ExportSettings settings)
 		{
-			NuclearRTExporter exporter = new NuclearRTExporter(Log);
+			NuclearRTExporter exporter = new NuclearRTExporter(message => Log(message));
 			exportSuccess = exporter.Run(settings);
 		}
 
-		public void Log(string message)
+		public void Log(string message, LogLevel level = LogLevel.Info)
 		{
-			Dispatcher.UIThread.Post(() =>
+			pendingLogs.Enqueue(new LogEntry($"[{DateTime.Now:HH:mm:ss}] {message}", level));
+		}
+
+		private void FlushLogs()
+		{
+			if (pendingLogs.IsEmpty || logTextBlock == null || logScrollViewer == null)
+				return;
+
+			while (pendingLogs.TryDequeue(out var line))
 			{
-				if (logTextBlock != null && logScrollViewer != null)
-				{
-					bool wasAtBottom = Math.Abs(logScrollViewer.Offset.Y - logScrollViewer.ScrollBarMaximum.Y) < 1.0;
+				logLines.Enqueue(line);
+				if (logLines.Count > MaxLogLines)
+					logLines.Dequeue();
+			}
 
-					string timestamp = DateTime.Now.ToString("HH:mm:ss");
-					string newLogEntry = $"[{timestamp}] {message}";
+			bool wasAtBottom = Math.Abs(logScrollViewer.Offset.Y - logScrollViewer.ScrollBarMaximum.Y) < 1.0;
 
-					if (string.IsNullOrEmpty(logTextBlock.Text))
-					{
-						logTextBlock.Text = newLogEntry;
-					}
-					else
-					{
-						logTextBlock.Text = $"{logTextBlock.Text}\n{newLogEntry}";
-					}
+			var inlines = new InlineCollection();
+			bool first = true;
+			foreach (var line in logLines)
+			{
+				if (!first)
+					inlines.Add(new Run("\n"));
+				first = false;
 
-					if (wasAtBottom)
-					{
-						logScrollViewer.ScrollToEnd();
-					}
-				}
-			});
+				var run = new Run(line.Text);
+				if (line.Level == LogLevel.Warning)
+					run.Foreground = WarningBrush;
+				else if (line.Level == LogLevel.Error)
+					run.Foreground = ErrorBrush;
+				inlines.Add(run);
+			}
+
+			logTextBlock.Inlines = inlines;
+
+			if (wasAtBottom)
+			{
+				logScrollViewer.ScrollToEnd();
+			}
 		}
 	}
 }

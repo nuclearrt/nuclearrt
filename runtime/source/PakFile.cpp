@@ -4,6 +4,12 @@
 #include <algorithm>
 #include <cctype>
 
+static unsigned int ReadU32LE(std::istream& stream) {
+	unsigned char b[4] = {};
+	stream.read(reinterpret_cast<char*>(b), 4);
+	return b[0] | (b[1] << 8) | (b[2] << 16) | (static_cast<unsigned int>(b[3]) << 24);
+}
+
 bool PakFile::Load(const std::string& directoryPath) {
 	pakStreams.clear();
 	entries.clear();
@@ -50,9 +56,8 @@ bool PakFile::AppendPak(const std::filesystem::path& filepath) {
 		return false;
 	}
 
-	unsigned int dirOffset, dirSize;
-	stream.read(reinterpret_cast<char*>(&dirOffset), 4);
-	stream.read(reinterpret_cast<char*>(&dirSize), 4);
+	unsigned int dirOffset = ReadU32LE(stream);
+	unsigned int dirSize = ReadU32LE(stream);
 
 	stream.seekg(dirOffset);
 	const std::size_t streamIndex = pakStreams.size() - 1;
@@ -88,10 +93,8 @@ bool PakFile::ReadDirectory(std::size_t streamIndex) {
 		
 		if (name.empty()) break;
 
-		unsigned int offset = 0;
-		unsigned int size = 0;
-		pakStream.read(reinterpret_cast<char*>(&offset), 4);
-		pakStream.read(reinterpret_cast<char*>(&size), 4);
+		unsigned int offset = ReadU32LE(pakStream);
+		unsigned int size = ReadU32LE(pakStream);
 
 		PakEntry entry;
 		entry.offset = offset;

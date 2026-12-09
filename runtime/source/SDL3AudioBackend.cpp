@@ -12,6 +12,7 @@
 #include "./libs/stb_vorbis.c" // OGG SUPPORT
 #define DR_MP3_IMPLEMENTATION
 #include "./libs/dr_mp3.h" // MP3 SUPPORT
+#include <algorithm>
 
 //fix for AudioCallback race condition
 class AudioStreamLock {
@@ -53,8 +54,9 @@ void SDLCALL SDL3AudioBackend::AudioCallback(void *userdata, SDL_AudioStream *st
 	AudioStreamLock lock(stream);
 	auto& channels = *(Channel(*)[49])userdata;
 	int frames = additional_amount / (sizeof(float) * 2);
-	float mixBuffer[8192 * 2] = {0}; // Initilaze array so no garbage data is found
+	static float mixBuffer[8192 * 2]; // Initilaze array so no garbage data is found
 	if (frames > 8192) frames = 8192;
+	std::fill(mixBuffer, mixBuffer + frames * 2, 0.0f);
 	for (int i = 0; i < frames; ++i) {
 		float left = 0.0f, right = 0.0f;
 		for (int ch = 1; ch < SDL_arraysize(channels); ++ch) {

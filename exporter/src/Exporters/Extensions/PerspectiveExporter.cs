@@ -18,12 +18,12 @@ public class PerspectiveExporter : ExtensionExporter
 		short width = reader.ReadInt16();
 		short height = reader.ReadInt16();
 		byte effect = reader.ReadByte();
-        string direction = reader.ReadBoolean().ToString().ToLower();
+		string direction = reader.ReadBoolean().ToString().ToLower();
 		reader.Skip(2);
 		int zoomValue = reader.ReadInt32();
-        int offset = reader.ReadInt32();
-        int sineWaveWaves = reader.ReadInt32();
-        string perspectiveDir = reader.ReadBoolean().ToString().ToLower();
+		int offset = reader.ReadInt32();
+		int sineWaveWaves = reader.ReadInt32();
+		string perspectiveDir = reader.ReadBoolean().ToString().ToLower();
 
 		return CreateExtension($"{width}, {height}, {effect}, {direction}, {zoomValue}, {offset}, {sineWaveWaves}, {perspectiveDir}");
 	}

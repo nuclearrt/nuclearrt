@@ -64,7 +64,7 @@ public static class StringUtils
 	{
 		if (string.IsNullOrEmpty(input))
 		{
-			Logger.Log($"SanitizeObjectName: input is null or empty");
+			Logger.Log($"SanitizeObjectName: input is null or empty", LogLevel.Warning);
 			return "";
 		}
 
@@ -73,14 +73,14 @@ public static class StringUtils
 		{
 			input = "_" + input;
 		}
-		
+
 		string[] invalidChars = [" ", ".", "-", ":", ";", ",", "!", "?", "*", "/", "\\", "|", "`", "'", "\"", "&", "+", "(", ")", "=", "%", "[", "]", "@"];
-		
+
 		foreach (string invalidChar in invalidChars)
 		{
 			input = input.Replace(invalidChar, "_");
 		}
-		
+
 		return SanitizeString(input).Replace("\\", "_");
 	}
 }

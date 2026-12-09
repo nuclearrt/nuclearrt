@@ -41,8 +41,8 @@ public class commentorExporter : ExtensionExporter
 		switch (actionNum)
 		{
 			case 0:
-			 	result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ActComment();");
-			 	break;
+				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ActComment();");
+				break;
 			default:
 				result.AppendLine($"// Advanced Comment object action {actionNum} not implemented");
 				break;
