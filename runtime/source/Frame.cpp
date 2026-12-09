@@ -1054,7 +1054,7 @@ bool Frame::IsColliding(ObjectInstance *instance1, ObjectInstance *instance2)
 		imageId2 = ((Active*)instance2)->animations.GetCurrentImageHandle();
 	}
 	
-	Backend* backend = Application::Instance().GetBackend().get();
+	Backend* backend = Application::Instance().GetBackend();
 	const std::vector<uint8_t> *maskData1 = (unsigned int)imageId1 != -1 ? backend->platform->GetCollisionMaskData(imageId1) : nullptr;
 	const std::vector<uint8_t> *maskData2 = (unsigned int)imageId2 != -1 ? backend->platform->GetCollisionMaskData(imageId2) : nullptr;
 
@@ -1170,7 +1170,7 @@ bool Frame::IsColliding(ObjectInstance *instance, int x, int y)
 	if (!fineDetection)
 		return IsPointInRotatedBox(x, y, bounds);
 	
-	const std::vector<uint8_t>* maskData = Application::Instance().GetBackend().get()->platform->GetCollisionMaskData(imageId);
+	const std::vector<uint8_t>* maskData = Application::Instance().GetBackend()->platform->GetCollisionMaskData(imageId);
 	if (!maskData || maskData->empty())
 		return IsPointInRotatedBox(x, y, bounds);
 
