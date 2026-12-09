@@ -27,6 +27,7 @@
 	</ItemGroup>
 
 	<ItemGroup>
+		<None Include="..\LICENSE" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
 		<AvaloniaResource Include="res/logo.png" />
 	</ItemGroup>
 </Project>
