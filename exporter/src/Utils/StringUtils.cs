@@ -64,7 +64,7 @@ public static class StringUtils
 	{
 		if (string.IsNullOrEmpty(input))
 		{
-			Logger.Log($"SanitizeObjectName: input is null or empty");
+			Logger.Log($"SanitizeObjectName: input is null or empty", LogLevel.Warning);
 			return "";
 		}
 

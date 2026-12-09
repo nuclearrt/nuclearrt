@@ -170,7 +170,7 @@ public class EventProcessor
 				}
 				catch (Exception)
 				{
-					Logger.Log($"Error building condition on {GetEventName(evt)}: {condition.ObjectType}, {condition.Num}");
+					Logger.Log($"Error building condition on {GetEventName(evt)}: {condition.ObjectType}, {condition.Num}", LogLevel.Error);
 					throw;
 				}
 			}
@@ -227,7 +227,7 @@ public class EventProcessor
 				}
 				catch (Exception)
 				{
-					Logger.Log($"Error building action on {GetEventName(evt)}: {action.ObjectType}, {action.Num}");
+					Logger.Log($"Error building action on {GetEventName(evt)}: {action.ObjectType}, {action.Num}", LogLevel.Error);
 					throw;
 				}
 			}

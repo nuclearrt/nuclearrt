@@ -44,6 +44,7 @@ Name: "toolchain"; Description: "Bundled Build Toolchain"; Types: full
 Name: "toolchain\zig"; Description: "Zig Compiler"; Types: full
 Name: "toolchain\cmake"; Description: "CMake Build System"; Types: full
 Name: "toolchain\ninja"; Description: "Ninja Build Runner"; Types: full
+Name: "toolchain\emsdk"; Description: "Emscripten SDK (Required for Web builds)"; Types: full
 
 [Registry]
 Root: HKLM; Subkey: "Software\shishkabob\NuclearRT\Toolchain"; ValueType: string; ValueName: "InstallDir"; ValueData: "{app}\Data\Runtime\NuclearRT\toolchain"; Components: toolchain; Flags: uninsdeletevalue
@@ -51,6 +52,7 @@ Root: HKLM; Subkey: "Software\shishkabob\NuclearRT\Toolchain"; ValueType: string
 Root: HKLM; Subkey: "Software\shishkabob\NuclearRT\Toolchain"; ValueType: dword; ValueName: "HasZig"; ValueData: "1"; Components: toolchain\zig; Flags: uninsdeletevalue
 Root: HKLM; Subkey: "Software\shishkabob\NuclearRT\Toolchain"; ValueType: dword; ValueName: "HasCMake"; ValueData: "1"; Components: toolchain\cmake; Flags: uninsdeletevalue
 Root: HKLM; Subkey: "Software\shishkabob\NuclearRT\Toolchain"; ValueType: dword; ValueName: "HasNinja"; ValueData: "1"; Components: toolchain\ninja; Flags: uninsdeletevalue
+Root: HKLM; Subkey: "Software\shishkabob\NuclearRT\Toolchain"; ValueType: dword; ValueName: "HasEmsdk"; ValueData: "1"; Components: toolchain\emsdk; Flags: uninsdeletevalue
 
 Root: HKLM; Subkey: "Software\shishkabob\NuclearRT\Toolchain"; Flags: uninsdeletekeyifempty
 
@@ -73,3 +75,6 @@ Source: "toolchain\cmake\*"; DestDir: "{app}/Data/Runtime/NuclearRT/toolchain/cm
 
 ; Ninja
 Source: "toolchain\ninja\ninja.exe"; DestDir: "{app}/Data/Runtime/NuclearRT/toolchain/ninja"; Components: toolchain\ninja; Flags: ignoreversion
+
+; Emscripten
+Source: "toolchain\emsdk\*"; DestDir: "{app}/Data/Runtime/NuclearRT/toolchain/emsdk"; Components: toolchain\emsdk; Flags: ignoreversion recursesubdirs createallsubdirs

@@ -359,7 +359,7 @@ public class ExpressionConverter
 			if (exporter == null)
 			{
 				ObjectCommon? common = Exporter.Instance.GameData.frameitems.GetValueOrDefault(GetObject(expression.ObjectInfo, Exporter.Instance.CurrentFrame).Item1)?.properties as ObjectCommon;
-				Logger.Log($"Extension exporter not found for ObjectInfo {expression.ObjectInfo} ({common?.Identifier ?? ""})");
+				Logger.Log($"Extension exporter not found for ObjectInfo {expression.ObjectInfo} ({common?.Identifier ?? ""})", LogLevel.Error);
 				stringBuilder.Append($"Extension exporter not found for ObjectInfo {expression.ObjectInfo} ({common?.Identifier ?? ""}). ({expression.ObjectType}, {expression.Num})");
 				HandleUnimplemented(stringBuilder, expression, eventBase);
 				return stringBuilder;
@@ -571,7 +571,7 @@ public class ExpressionConverter
 	{
 
 		result.Append($"/* Expression not found: ({expression.ObjectType}, {expression.Num}) */");
-		Logger.Log($"No expresion match, ObjectType: {expression.ObjectType}, Num: {expression.Num}");
+		Logger.Log($"No expresion match, ObjectType: {expression.ObjectType}, Num: {expression.Num}", LogLevel.Error);
 	}
 
 	public static string ConvertExpression(ExpressionParameter expressions, EventBase eventBase = null)
