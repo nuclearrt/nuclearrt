@@ -301,7 +301,7 @@ void Frame::DrawLayer(Layer& layer)
 		//cull objects outside of view
 		if (instance->Type <= 3)
 		{
-			CollisionInstanceBounds bounds = GetInstanceBounds(instance);
+			const CollisionInstanceBounds& bounds = GetInstanceBounds(instance);
 			int offsetX = scrollX;
 			int offsetY = scrollY;
 			if (instance->Type <= 1)
@@ -873,7 +873,22 @@ static unsigned int GetCurrentImageId(ObjectInstance* instance) {
 	return CollisionInstanceBounds::NO_IMAGE;
 }
 
-CollisionInstanceBounds Frame::GetInstanceBounds(ObjectInstance* instance) {
+void Frame::GetInstanceScroll(const ObjectInstance* instance, int& outScrollX, int& outScrollY) const {
+	if (instance->Layer < Layers.size()) {
+		if (instance->Type == 0 || instance->Type == 1) { // Quick backdrop or backdrop
+			outScrollX = static_cast<short>(scrollX * Layers[instance->Layer].XCoefficient);
+			outScrollY = static_cast<short>(scrollY * Layers[instance->Layer].YCoefficient);
+			return;
+		}
+		outScrollX = static_cast<short>(scrollX);
+		outScrollY = static_cast<short>(scrollY);
+		return;
+	}
+	outScrollX = 0;
+	outScrollY = 0;
+}
+
+const CollisionInstanceBounds& Frame::GetInstanceBounds(ObjectInstance* instance) {
 	const unsigned int imageId = GetCurrentImageId(instance);
 	if (instance->collisionBoundsDirty || instance->collisionBounds.imageId != imageId) {
 		CollisionInstanceBounds bounds{};
@@ -977,28 +992,12 @@ CollisionInstanceBounds Frame::GetInstanceBounds(ObjectInstance* instance) {
 		instance->collisionBounds = bounds;
 	}
 
-	CollisionInstanceBounds result = instance->collisionBounds;
-	result.scrollX = 0; // doesn't seem to be used?
-	result.scrollY = 0; // doesn't seem to be used?
-	if (instance->Layer < Layers.size())
-	{
-		if (instance->Type == 0 || instance->Type == 1) // Quick backdrop or backdrop
-		{
-			result.scrollX = static_cast<short>(scrollX * Layers[instance->Layer].XCoefficient);
-			result.scrollY = static_cast<short>(scrollY * Layers[instance->Layer].YCoefficient);
-		}
-		else
-		{
-			result.scrollX = static_cast<short>(scrollX);
-			result.scrollY = static_cast<short>(scrollY);
-		}
-	}
-	return result;
+	return instance->collisionBounds;
 }
 
 bool Frame::IsPointInRotatedBox(int worldX, int worldY, const CollisionInstanceBounds& bounds) {
-	float dx = worldX - bounds.centerX + bounds.scrollX;
-	float dy = worldY - bounds.centerY + bounds.scrollY;
+	float dx = worldX - bounds.centerX;
+	float dy = worldY - bounds.centerY;
 	if (bounds.angle != 0) {
 		float newX = dx * bounds.cosInv - dy * bounds.sinInv;
 		float newY = dx * bounds.sinInv + dy * bounds.cosInv;
@@ -1032,11 +1031,17 @@ bool Frame::IsColliding(ObjectInstance *instance1, ObjectInstance *instance2)
 	// Check if the objects are on the same layer
 	if (instance1->Layer != instance2->Layer) return false;
 
-	CollisionInstanceBounds bounds1 = GetInstanceBounds(instance1);
-	CollisionInstanceBounds bounds2 = GetInstanceBounds(instance2);
+	const CollisionInstanceBounds& bounds1 = GetInstanceBounds(instance1);
+	const CollisionInstanceBounds& bounds2 = GetInstanceBounds(instance2);
+
+	int scrollX1 = 0, scrollY1 = 0, scrollX2 = 0, scrollY2 = 0;
+	if (scrollX != 0 || scrollY != 0) {
+		GetInstanceScroll(instance1, scrollX1, scrollY1);
+		GetInstanceScroll(instance2, scrollX2, scrollY2);
+	}
 	
-	if (bounds1.maxX - bounds1.scrollX < bounds2.minX - bounds2.scrollX || bounds1.minX - bounds1.scrollX > bounds2.maxX - bounds2.scrollX ||
-		bounds1.maxY - bounds1.scrollY < bounds2.minY - bounds2.scrollY || bounds1.minY - bounds1.scrollY > bounds2.maxY - bounds2.scrollY)
+	if (bounds1.maxX - scrollX1 < bounds2.minX - scrollX2 || bounds1.minX - scrollX1 > bounds2.maxX - scrollX2 ||
+		bounds1.maxY - scrollY1 < bounds2.minY - scrollY2 || bounds1.minY - scrollY1 > bounds2.maxY - scrollY2)
 		return false;
 
 	Backend* backend = Application::Instance().GetBackend();
@@ -1046,20 +1051,23 @@ bool Frame::IsColliding(ObjectInstance *instance1, ObjectInstance *instance2)
 	bool hasImage1 = imageId1 != CollisionInstanceBounds::NO_IMAGE;
 	bool hasImage2 = imageId2 != CollisionInstanceBounds::NO_IMAGE;
 
-	const std::vector<uint8_t> *maskData1 = hasImage1 ? backend->platform->GetCollisionMaskData(imageId1) : nullptr;
-	const std::vector<uint8_t> *maskData2 = hasImage2 ? backend->platform->GetCollisionMaskData(imageId2) : nullptr;
+	bool wantMask1 = hasImage1 && (instance1->Type == 1 || (instance1->Type == 2 && ((Active*)instance1)->FineDetection));
+	bool wantMask2 = hasImage2 && (instance2->Type == 1 || (instance2->Type == 2 && ((Active*)instance2)->FineDetection));
 
-	bool useMask1 = maskData1 && !maskData1->empty() && (instance1->Type == 1 || (instance1->Type == 2 && ((Active*)instance1)->FineDetection));
-	bool useMask2 = maskData2 && !maskData2->empty() && (instance2->Type == 1 || (instance2->Type == 2 && ((Active*)instance2)->FineDetection));
+	const std::vector<uint8_t> *maskData1 = wantMask1 ? backend->platform->GetCollisionMaskData(imageId1) : nullptr;
+	const std::vector<uint8_t> *maskData2 = wantMask2 ? backend->platform->GetCollisionMaskData(imageId2) : nullptr;
+
+	bool useMask1 = maskData1 && !maskData1->empty();
+	bool useMask2 = maskData2 && !maskData2->empty();
 	
-	int overlapMinX = std::max(bounds1.minX - bounds1.scrollX, bounds2.minX - bounds2.scrollX);
-	int overlapMinY = std::max(bounds1.minY - bounds1.scrollY, bounds2.minY - bounds2.scrollY);
-	int overlapMaxX = std::min(bounds1.maxX - bounds1.scrollX, bounds2.maxX - bounds2.scrollX);
-	int overlapMaxY = std::min(bounds1.maxY - bounds1.scrollY, bounds2.maxY - bounds2.scrollY);
+	int overlapMinX = std::max(bounds1.minX - scrollX1, bounds2.minX - scrollX2);
+	int overlapMinY = std::max(bounds1.minY - scrollY1, bounds2.minY - scrollY2);
+	int overlapMaxX = std::min(bounds1.maxX - scrollX1, bounds2.maxX - scrollX2);
+	int overlapMaxY = std::min(bounds1.maxY - scrollY1, bounds2.maxY - scrollY2);
 	if (!hasImage1 || !hasImage2) {
 		for (int py = overlapMinY; py <= overlapMaxY; py++)
 			for (int px = overlapMinX; px <= overlapMaxX; px++)
-				if (IsPointInRotatedBox(px, py, bounds1) && IsPointInRotatedBox(px, py, bounds2))
+				if (IsPointInRotatedBox(px + scrollX1, py + scrollY1, bounds1) && IsPointInRotatedBox(px + scrollX2, py + scrollY2, bounds2))
 					return true;
 		return false;
 	}
@@ -1074,10 +1082,12 @@ bool Frame::IsColliding(ObjectInstance *instance1, ObjectInstance *instance2)
 	
 	const float cos1 = bounds1.cosInv, sin1 = bounds1.sinInv;
 	const float cos2 = bounds2.cosInv, sin2 = bounds2.sinInv;
+	const int offsetX1 = scrollX1 - bounds1.centerX, offsetY1 = scrollY1 - bounds1.centerY;
+	const int offsetX2 = scrollX2 - bounds2.centerX, offsetY2 = scrollY2 - bounds2.centerY;
 	
 	for (int py = overlapMinY; py <= overlapMaxY; py++) {
 		for (int px = overlapMinX; px <= overlapMaxX; px++) {
-			float dx1 = px - bounds1.centerX + bounds1.scrollX, dy1 = py - bounds1.centerY + bounds1.scrollY;
+			float dx1 = px + offsetX1, dy1 = py + offsetY1;
 			if (bounds1.angle != 0) {
 				float nx = dx1 * cos1 - dy1 * sin1, ny = dx1 * sin1 + dy1 * cos1;
 				dx1 = nx; dy1 = ny;
@@ -1088,7 +1098,7 @@ bool Frame::IsColliding(ObjectInstance *instance1, ObjectInstance *instance2)
 			bool solid1 = useMask1 ? IsPixelSolid(*maskData1, width1, height1, sampleX1, sampleY1)
 				: (lx1 >= 0 && lx1 < bounds1.width && ly1 >= 0 && ly1 < bounds1.height);
 
-			float dx2 = px - bounds2.centerX + bounds2.scrollX, dy2 = py - bounds2.centerY + bounds2.scrollY;
+			float dx2 = px + offsetX2, dy2 = py + offsetY2;
 			if (bounds2.angle != 0) {
 				float nx = dx2 * cos2 - dy2 * sin2, ny = dx2 * sin2 + dy2 * cos2;
 				dx2 = nx; dy2 = ny;
@@ -1112,8 +1122,12 @@ bool Frame::IsColliding(ObjectInstance *instance, int x, int y)
 	x -= scrollX;
 	y -= scrollY;
 
-	CollisionInstanceBounds bounds = GetInstanceBounds(instance);
-	if (x < bounds.minX - bounds.scrollX || x > bounds.maxX - bounds.scrollX || y < bounds.minY - bounds.scrollY || y > bounds.maxY - bounds.scrollY)
+	const CollisionInstanceBounds& bounds = GetInstanceBounds(instance);
+	int instScrollX = 0, instScrollY = 0;
+	if (scrollX != 0 || scrollY != 0) {
+		GetInstanceScroll(instance, instScrollX, instScrollY);
+	}
+	if (x < bounds.minX - instScrollX || x > bounds.maxX - instScrollX || y < bounds.minY - instScrollY || y > bounds.maxY - instScrollY)
 		return false;
 
 	unsigned int imageId = bounds.imageId;
@@ -1121,18 +1135,18 @@ bool Frame::IsColliding(ObjectInstance *instance, int x, int y)
 	bool fineDetection = instance->Type == 1 || (instance->Type == /*Active*/ 2 && ((Active*)instance)->FineDetection);
 
 	if (!fineDetection || imageId == CollisionInstanceBounds::NO_IMAGE)
-		return IsPointInRotatedBox(x, y, bounds);
+		return IsPointInRotatedBox(x + instScrollX, y + instScrollY, bounds);
 	
 	const std::vector<uint8_t>* maskData = Application::Instance().GetBackend()->platform->GetCollisionMaskData(imageId);
 	if (!maskData || maskData->empty())
-		return IsPointInRotatedBox(x, y, bounds);
+		return IsPointInRotatedBox(x + instScrollX, y + instScrollY, bounds);
 
 
 	int width = bounds.maskWidth;
 	int height = bounds.maskHeight;
 
-	float dx = x - bounds.centerX + bounds.scrollX;
-	float dy = y - bounds.centerY + bounds.scrollY;
+	float dx = (x + instScrollX) - bounds.centerX;
+	float dy = (y + instScrollY) - bounds.centerY;
 	if (bounds.angle != 0) {
 		float newX = dx * bounds.cosInv - dy * bounds.sinInv;
 		float newY = dx * bounds.sinInv + dy * bounds.cosInv;

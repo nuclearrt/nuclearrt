@@ -9,7 +9,6 @@ struct CollisionInstanceBounds {
     unsigned short angle;
     unsigned int imageId = NO_IMAGE;
     short hotspotX, hotspotY;
-    short scrollX, scrollY;
     short maskWidth, maskHeight;
     float scaleX, scaleY;
     float cosInv = 1.0f, sinInv = 0.0f;

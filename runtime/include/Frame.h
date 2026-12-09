@@ -378,7 +378,8 @@ public:
 	virtual void GenerateEvent(int objectType, int conditionNum, ObjectInstance* source = nullptr) {}
 
 	//Collision detection
-	CollisionInstanceBounds GetInstanceBounds(ObjectInstance* instance);
+	const CollisionInstanceBounds& GetInstanceBounds(ObjectInstance* instance);
+	void GetInstanceScroll(const ObjectInstance* instance, int& outScrollX, int& outScrollY) const;
 	bool IsPointInRotatedBox(int worldX, int worldY, const CollisionInstanceBounds& bounds);
 	bool IsPixelSolid(const std::vector<uint8_t>& maskData, int width, int height, int x, int y);
 
