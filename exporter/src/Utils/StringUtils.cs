@@ -68,20 +68,20 @@ public static class StringUtils
 			return "";
 		}
 
+		var result = new StringBuilder(input.Length);
+
 		// if the first character is a number, add an underscore
 		if (char.IsDigit(input[0]))
 		{
-			input = "_" + input;
+			result.Append('_');
 		}
 
-		string[] invalidChars = [" ", ".", "-", ":", ";", ",", "!", "?", "*", "/", "\\", "|", "`", "'", "\"", "&", "+", "(", ")", "=", "%", "[", "]", "@"];
-
-		foreach (string invalidChar in invalidChars)
+		foreach (char c in input)
 		{
-			input = input.Replace(invalidChar, "_");
+			result.Append(char.IsAsciiLetterOrDigit(c) || c == '_' ? c : '_');
 		}
 
-		return SanitizeString(input).Replace("\\", "_");
+		return result.ToString();
 	}
 
 	public static string SanitizeDNSIdentifier(string input)
