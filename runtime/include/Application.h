@@ -47,9 +47,13 @@ public:
 	void Shutdown();
 
 	void Run();
+	void Loop();
 
 	void QueueStateChange(GameState newState, int frameIndex = -1);
 	GameState GetCurrentState() const { return currentState; }
+	void SetTargetFPS(int fps);
+	int GetCurrentFPS() const;
+
 	bool IsTransitionRunning() const { return transition != nullptr || pendingFadeIn; }
 
 	CValue Random(CValue max);
@@ -70,11 +74,14 @@ private:
 	Input* input = nullptr;
 	
 	std::unique_ptr<Frame> currentFrame;
-	void LoadFrame(int frameIndex);
+	void LoadFrame(int frameIndex, bool saveGlobalData = true);
+	void ResetGlobalData();
 
 	GameState currentState;
 	int newFrameIndex;
 	void RunState();
+
+	unsigned int frameTime;
 
 	// frame transitions
 	std::unique_ptr<Transition> transition;

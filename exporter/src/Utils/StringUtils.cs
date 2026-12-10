@@ -10,10 +10,10 @@ public static class StringUtils
 			return "";
 		}
 
-		var result = new StringBuilder();
-		foreach (char c in input)
+		var result = new StringBuilder(input.Length);
+		foreach (byte b in Encoding.UTF8.GetBytes(input))
 		{
-			switch (c)
+			switch ((char)b)
 			{
 				case '"':
 					result.Append("\\\"");
@@ -42,17 +42,14 @@ public static class StringUtils
 				case '\a':
 					result.Append("\\a");
 					break;
-				case '\0':
-					result.Append("\\0");
-					break;
 				default:
-					if (c < 32 || c > 126)
+					if (b < 32 || b > 126)
 					{
-						result.Append($"\\u{(int)c:X4}");
+						result.Append('\\').Append(Convert.ToString(b, 8).PadLeft(3, '0'));
 					}
 					else
 					{
-						result.Append(c);
+						result.Append((char)b);
 					}
 					break;
 			}
@@ -68,20 +65,20 @@ public static class StringUtils
 			return "";
 		}
 
+		var result = new StringBuilder(input.Length);
+
 		// if the first character is a number, add an underscore
 		if (char.IsDigit(input[0]))
 		{
-			input = "_" + input;
+			result.Append('_');
 		}
 
-		string[] invalidChars = [" ", ".", "-", ":", ";", ",", "!", "?", "*", "/", "\\", "|", "`", "'", "\"", "&", "+", "(", ")", "=", "%", "[", "]", "@"];
-
-		foreach (string invalidChar in invalidChars)
+		foreach (char c in input)
 		{
-			input = input.Replace(invalidChar, "_");
+			result.Append(char.IsAsciiLetterOrDigit(c) || c == '_' ? c : '_');
 		}
 
-		return SanitizeString(input).Replace("\\", "_");
+		return result.ToString();
 	}
 
 	public static string SanitizeDNSIdentifier(string input)

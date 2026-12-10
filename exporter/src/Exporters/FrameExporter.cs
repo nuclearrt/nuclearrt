@@ -140,7 +140,7 @@ public class FrameExporter : BaseExporter
 		{
 			var layer = frame.layers.Items[i];
 			string layerName = $"layer_{i}";
-			layers.AppendLine($"Layer {layerName} = Layer(\"{SanitizeString(layer.Name)}\", {layer.XCoeff}, {layer.YCoeff}, {(!layer.Flags.GetFlag("ToHide")).ToString().ToLower()});");
+			layers.AppendLine($"Layer {layerName} = Layer(\"{SanitizeString(layer.Name)}\", {layer.XCoeff.ToString(CultureInfo.InvariantCulture)}, {layer.YCoeff.ToString(CultureInfo.InvariantCulture)}, {(!layer.Flags.GetFlag("ToHide")).ToString().ToLower()});");
 
 			if (ColorUtils.ColorToRGB(layer.RGBCoeff) != "0xFFFFFFFF") layers.AppendLine($"{layerName}.RGBCoefficient = {ColorToRGB(layer.RGBCoeff)};");
 			if (layer.RGBCoeff.A != 255) layers.AppendLine($"{layerName}.SetEffectParameter({Math.Clamp(byte.MaxValue - layer.RGBCoeff.A, 0, 255)});");

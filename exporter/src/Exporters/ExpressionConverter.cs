@@ -71,7 +71,7 @@ public class ExpressionConverter
 		{ (ObjectType.Game, 6), _ => $"CValue(Width)" }, // Frame Width
 		{ (ObjectType.Game, 7), _ => $"CValue(Height)" }, // Frame Height
 		{ (ObjectType.Game, 8),  _ => $"CValue(Index + 1)" }, // Frame
-		{ (ObjectType.Game, 10), _ => "CValue(Application::Instance().GetAppData()->GetTargetFPS())" }, // FrameRate // TODO: Verify this
+		{ (ObjectType.Game, 10), _ => "CValue(Application::Instance().GetCurrentFPS())" }, // FrameRate
 		{ (ObjectType.Game, 11), _ => $"CValue(Width)" }, // VirtualWidth
 		{ (ObjectType.Game, 12), _ => $"CValue(Height)" }, // VirtualHeight
 		{ (ObjectType.Game, 13), _ => "CValue(BackgroundColor)" }, // FrameBkdColor
@@ -247,9 +247,9 @@ public class ExpressionConverter
 			case 28: // RGBCoef
 				{
 					if (UseInstance(expression, eventBase))
-						return stringBuilder.Append("instance->RGBCoefficient");
+						return stringBuilder.Append("instance->GetRGBCoefficient()");
 					else
-						return stringBuilder.Append($"({objectSelector}.Count() > 0 ? (*{objectSelector}.begin())->RGBCoefficient : 0)");
+						return stringBuilder.Append($"({objectSelector}.Count() > 0 ? (*{objectSelector}.begin())->GetRGBCoefficient() : CValue(0))");
 				}
 			case 29: // Effect Parameter
 				{
@@ -572,7 +572,7 @@ public class ExpressionConverter
 		else if (expression.ObjectType > 0)
 			result = HandleRuntimeObjectExpr(new StringBuilder(), expression, eventBase);
 
-		if (result == null)
+		if (result == null && expression.ObjectType < 32)
 			Logger.Log($"No expression match, ObjectType: {expression.ObjectType}, Num: {expression.Num}", LogLevel.Error);
 
 		return result?.ToString();
