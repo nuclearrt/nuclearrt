@@ -301,7 +301,7 @@ void Frame::DrawLayer(Layer& layer)
 		//cull objects outside of view
 		if (instance->Type <= 3)
 		{
-			CollisionInstanceBounds bounds = GetInstanceBounds(instance);
+			const CollisionInstanceBounds& bounds = GetInstanceBounds(instance);
 			int offsetX = scrollX;
 			int offsetY = scrollY;
 			if (instance->Type <= 1)
@@ -862,139 +862,31 @@ bool Frame::IsCollidingWithBackground(ObjectInstance *instance)
 	return false; // No collision with any backdrop
 }
 
-CollisionInstanceBounds Frame::GetInstanceBounds(ObjectInstance* instance) {
-	if (instance->collisionBoundsDirty) {
-		CollisionInstanceBounds bounds{};
-		bounds.angle = instance->GetAngle();
-		bounds.scaleX = 1.0f;
-		bounds.scaleY = 1.0f;
-
-		unsigned int imageId = 0;
-		int drawX = instance->GetX().GetIntValue();
-		int drawY = instance->GetY().GetIntValue();
-		int hotspotX = 0, hotspotY = 0;
-
-		if (instance->Type == 0) { // Quick backdrop
-			imageId = ((QuickBackdrop*)instance)->shape.Image;
-			bounds.width = ((QuickBackdrop*)instance)->Width;
-			bounds.height = ((QuickBackdrop*)instance)->Height;
-			bounds.maskWidth = bounds.width;
-			bounds.maskHeight = bounds.height;
-		} else if (instance->Type == 1) { // Backdrop
-			imageId = ((Backdrop*)instance)->Image;
-			auto imageInfo = ImageBank::Instance().GetImage(imageId);
-			if (imageInfo) {
-				bounds.width = imageInfo->Width;
-				bounds.height = imageInfo->Height;
-				bounds.maskWidth = imageInfo->Width;
-				bounds.maskHeight = imageInfo->Height;
-			}
-		} else if (instance->Type == 3) { // String
-			StringObject* stringObj = (StringObject*)instance;
-			bounds.width = stringObj->Width;
-			bounds.height = stringObj->Height;
-			bounds.maskWidth = bounds.width;
-			bounds.maskHeight = bounds.height;
-		} else if (instance->Type == 5 || instance->Type == 6 || instance->Type == 7) { // Counters
-			CounterBase* counter = (CounterBase*)instance;
-			bounds.width = counter->GetWidth();
-			bounds.height = counter->GetHeight();
-			bounds.maskWidth = bounds.width;
-			bounds.maskHeight = bounds.height;
-
-			if (counter->DisplayType == 1) {
-				drawX -= bounds.width;
-				drawY -= bounds.height;
-			}
-		} else { // Active object
-			Active* active = (Active*)instance;
-			imageId = active->animations.GetCurrentImageHandle();
-			bounds.scaleX = active->GetXScale().GetDoubleValue();
-			bounds.scaleY = active->GetYScale().GetDoubleValue();
-			auto imageInfo = ImageBank::Instance().GetImage(imageId);
-			if (imageInfo) {
-				bounds.maskWidth = imageInfo->Width;
-				bounds.maskHeight = imageInfo->Height;
-				hotspotX = (int)std::lround(imageInfo->HotspotX * bounds.scaleX);
-				hotspotY = (int)std::lround(imageInfo->HotspotY * bounds.scaleY);
-				bounds.width = std::max((int)std::lround(imageInfo->Width * bounds.scaleX), 1);
-				bounds.height = std::max((int)std::lround(imageInfo->Height * bounds.scaleY), 1);
-			}
+void Frame::GetInstanceScroll(const ObjectInstance* instance, int& outScrollX, int& outScrollY) const {
+	if (instance->Layer < Layers.size()) {
+		if (instance->Type == 0 || instance->Type == 1) { // Quick backdrop or backdrop
+			outScrollX = static_cast<short>(scrollX * Layers[instance->Layer].XCoefficient);
+			outScrollY = static_cast<short>(scrollY * Layers[instance->Layer].YCoefficient);
+			return;
 		}
-
-		bounds.centerX = drawX;
-		bounds.centerY = drawY;
-		bounds.imageId = imageId;
-		bounds.hotspotX = hotspotX;
-		bounds.hotspotY = hotspotY;
-
-		int x1 = drawX - hotspotX;
-		int y1 = drawY - hotspotY;
-		int x2 = x1 + bounds.width;
-		int y2 = y1;
-		int x3 = x1;
-		int y3 = y1 + bounds.height;
-		int x4 = x2;
-		int y4 = y3;
-
-		if (bounds.angle != 0) {
-			float rotationAngle = 360.0f - bounds.angle;
-			float radians = rotationAngle * (PI / 180.0f);
-			float cosA = cos(radians);
-			float sinA = sin(radians);
-			float dx1 = x1 - bounds.centerX, dy1 = y1 - bounds.centerY;
-			float dx2 = x2 - bounds.centerX, dy2 = y2 - bounds.centerY;
-			float dx3 = x3 - bounds.centerX, dy3 = y3 - bounds.centerY;
-			float dx4 = x4 - bounds.centerX, dy4 = y4 - bounds.centerY;
-
-			x1 = bounds.centerX + (int)(dx1 * cosA - dy1 * sinA);
-			y1 = bounds.centerY + (int)(dx1 * sinA + dy1 * cosA);
-			x2 = bounds.centerX + (int)(dx2 * cosA - dy2 * sinA);
-			y2 = bounds.centerY + (int)(dx2 * sinA + dy2 * cosA);
-			x3 = bounds.centerX + (int)(dx3 * cosA - dy3 * sinA);
-			y3 = bounds.centerY + (int)(dx3 * sinA + dy3 * cosA);
-			x4 = bounds.centerX + (int)(dx4 * cosA - dy4 * sinA);
-			y4 = bounds.centerY + (int)(dx4 * sinA + dy4 * cosA);
-		}
-
-		bounds.minX = std::min({x1, x2, x3, x4});
-		bounds.minY = std::min({y1, y2, y3, y4});
-		bounds.maxX = std::max({x1, x2, x3, x4});
-		bounds.maxY = std::max({y1, y2, y3, y4});
-
-		instance->collisionBoundsDirty = false;
-		instance->collisionBounds = bounds;
+		outScrollX = static_cast<short>(scrollX);
+		outScrollY = static_cast<short>(scrollY);
+		return;
 	}
+	outScrollX = 0;
+	outScrollY = 0;
+}
 
-	CollisionInstanceBounds result = instance->collisionBounds;
-	result.scrollX = 0;
-	result.scrollY = 0;
-	if (instance->Layer < Layers.size())
-	{
-		if (instance->Type == 0 || instance->Type == 1) // Quick backdrop or backdrop
-		{
-			result.scrollX = static_cast<short>(scrollX * Layers[instance->Layer].XCoefficient);
-			result.scrollY = static_cast<short>(scrollY * Layers[instance->Layer].YCoefficient);
-		}
-		else
-		{
-			result.scrollX = static_cast<short>(scrollX);
-			result.scrollY = static_cast<short>(scrollY);
-		}
-	}
-	return result;
+const CollisionInstanceBounds& Frame::GetInstanceBounds(ObjectInstance* instance) {
+	return instance->GetBounds();
 }
 
 bool Frame::IsPointInRotatedBox(int worldX, int worldY, const CollisionInstanceBounds& bounds) {
-	float dx = worldX - bounds.centerX + bounds.scrollX;
-	float dy = worldY - bounds.centerY + bounds.scrollY;
+	float dx = worldX - bounds.centerX;
+	float dy = worldY - bounds.centerY;
 	if (bounds.angle != 0) {
-		float rotationAngle = 360.0f - bounds.angle;
-		float radians = -rotationAngle * (PI / 180.0f);
-		float cosA = cos(radians);
-		float sinA = sin(radians);
-		float newX = dx * cosA - dy * sinA;
-		float newY = dx * sinA + dy * cosA;
+		float newX = dx * bounds.cosInv - dy * bounds.sinInv;
+		float newY = dx * bounds.sinInv + dy * bounds.cosInv;
 		dx = newX;
 		dy = newY;
 	}
@@ -1025,52 +917,43 @@ bool Frame::IsColliding(ObjectInstance *instance1, ObjectInstance *instance2)
 	// Check if the objects are on the same layer
 	if (instance1->Layer != instance2->Layer) return false;
 
-	CollisionInstanceBounds bounds1 = GetInstanceBounds(instance1);
-	CollisionInstanceBounds bounds2 = GetInstanceBounds(instance2);
+	const CollisionInstanceBounds& bounds1 = GetInstanceBounds(instance1);
+	const CollisionInstanceBounds& bounds2 = GetInstanceBounds(instance2);
+
+	int scrollX1 = 0, scrollY1 = 0, scrollX2 = 0, scrollY2 = 0;
+	if (scrollX != 0 || scrollY != 0) {
+		GetInstanceScroll(instance1, scrollX1, scrollY1);
+		GetInstanceScroll(instance2, scrollX2, scrollY2);
+	}
 	
-	if (bounds1.maxX - bounds1.scrollX < bounds2.minX - bounds2.scrollX || bounds1.minX - bounds1.scrollX > bounds2.maxX - bounds2.scrollX ||
-		bounds1.maxY - bounds1.scrollY < bounds2.minY - bounds2.scrollY || bounds1.minY - bounds1.scrollY > bounds2.maxY - bounds2.scrollY)
+	if (bounds1.maxX - scrollX1 < bounds2.minX - scrollX2 || bounds1.minX - scrollX1 > bounds2.maxX - scrollX2 ||
+		bounds1.maxY - scrollY1 < bounds2.minY - scrollY2 || bounds1.minY - scrollY1 > bounds2.maxY - scrollY2)
 		return false;
 
-	unsigned int imageId1 = 0, imageId2 = 0;
-	
-	if (instance1->Type == 0) {
-		imageId1 = ((QuickBackdrop*)instance1)->shape.Image;
-	} else if (instance1->Type == 1) {
-		imageId1 = ((Backdrop*)instance1)->Image;
-	} else if (instance1->Type == 3 || instance1->Type == 5 || instance1->Type == 6 || instance1->Type == 7) {
-		imageId1 = -1;
-	} else {
-		imageId1 = ((Active*)instance1)->animations.GetCurrentImageHandle();
-	}
-
-	if (instance2->Type == 0) {
-		imageId2 = ((QuickBackdrop*)instance2)->shape.Image;
-	} else if (instance2->Type == 1) {
-		imageId2 = ((Backdrop*)instance2)->Image;
-	} else if (instance2->Type == 3 || instance2->Type == 5 || instance2->Type == 6 || instance2->Type == 7) {
-		imageId2 = -1;
-	} else {
-		imageId2 = ((Active*)instance2)->animations.GetCurrentImageHandle();
-	}
-	
 	Backend* backend = Application::Instance().GetBackend();
-	const std::vector<uint8_t> *maskData1 = (unsigned int)imageId1 != -1 ? backend->platform->GetCollisionMaskData(imageId1) : nullptr;
-	const std::vector<uint8_t> *maskData2 = (unsigned int)imageId2 != -1 ? backend->platform->GetCollisionMaskData(imageId2) : nullptr;
 
-	bool useMask1 = maskData1 && !maskData1->empty() && (instance1->Type == 1 || (instance1->Type == 2 && ((Active*)instance1)->FineDetection));
-	bool useMask2 = maskData2 && !maskData2->empty() && (instance2->Type == 1 || (instance2->Type == 2 && ((Active*)instance2)->FineDetection));
+	unsigned int imageId1 = bounds1.imageId, imageId2 = bounds2.imageId;
+
+	bool hasImage1 = imageId1 != CollisionInstanceBounds::NO_IMAGE;
+	bool hasImage2 = imageId2 != CollisionInstanceBounds::NO_IMAGE;
+
+	bool wantMask1 = hasImage1 && (instance1->Type == 1 || (instance1->Type == 2 && ((Active*)instance1)->FineDetection));
+	bool wantMask2 = hasImage2 && (instance2->Type == 1 || (instance2->Type == 2 && ((Active*)instance2)->FineDetection));
+
+	const std::vector<uint8_t> *maskData1 = wantMask1 ? backend->platform->GetCollisionMaskData(imageId1) : nullptr;
+	const std::vector<uint8_t> *maskData2 = wantMask2 ? backend->platform->GetCollisionMaskData(imageId2) : nullptr;
+
+	bool useMask1 = maskData1 && !maskData1->empty();
+	bool useMask2 = maskData2 && !maskData2->empty();
 	
-	auto imageInfo1 = ImageBank::Instance().GetImage(imageId1);
-	auto imageInfo2 = ImageBank::Instance().GetImage(imageId2);
-	if (!imageInfo1 || !imageInfo2) {
-		int overlapMinX = std::max(bounds1.minX - bounds1.scrollX, bounds2.minX - bounds2.scrollX);
-		int overlapMinY = std::max(bounds1.minY - bounds1.scrollY, bounds2.minY - bounds2.scrollY);
-		int overlapMaxX = std::min(bounds1.maxX - bounds1.scrollX, bounds2.maxX - bounds2.scrollX);
-		int overlapMaxY = std::min(bounds1.maxY - bounds1.scrollY, bounds2.maxY - bounds2.scrollY);
+	int overlapMinX = std::max(bounds1.minX - scrollX1, bounds2.minX - scrollX2);
+	int overlapMinY = std::max(bounds1.minY - scrollY1, bounds2.minY - scrollY2);
+	int overlapMaxX = std::min(bounds1.maxX - scrollX1, bounds2.maxX - scrollX2);
+	int overlapMaxY = std::min(bounds1.maxY - scrollY1, bounds2.maxY - scrollY2);
+	if (!hasImage1 || !hasImage2) {
 		for (int py = overlapMinY; py <= overlapMaxY; py++)
 			for (int px = overlapMinX; px <= overlapMaxX; px++)
-				if (IsPointInRotatedBox(px, py, bounds1) && IsPointInRotatedBox(px, py, bounds2))
+				if (IsPointInRotatedBox(px + scrollX1, py + scrollY1, bounds1) && IsPointInRotatedBox(px + scrollX2, py + scrollY2, bounds2))
 					return true;
 		return false;
 	}
@@ -1079,39 +962,18 @@ bool Frame::IsColliding(ObjectInstance *instance1, ObjectInstance *instance2)
 	int height1 = bounds1.maskHeight;
 	int width2 = bounds2.maskWidth;
 	int height2 = bounds2.maskHeight;
-	if (instance1->Type == 0) {
-		width1 = ((QuickBackdrop*)instance1)->Width;
-		height1 = ((QuickBackdrop*)instance1)->Height;
-	}
-	if (instance2->Type == 0) {
-		width2 = ((QuickBackdrop*)instance2)->Width;
-		height2 = ((QuickBackdrop*)instance2)->Height;
-	}
-	
+
 	int hotspotX1 = bounds1.hotspotX, hotspotY1 = bounds1.hotspotY;
 	int hotspotX2 = bounds2.hotspotX, hotspotY2 = bounds2.hotspotY;
 	
-	float cos1 = 1.0f, sin1 = 0.0f;
-	float cos2 = 1.0f, sin2 = 0.0f;
-	if (bounds1.angle != 0) {
-		float radians = -(360.0f - bounds1.angle) * (PI / 180.0f);
-		cos1 = cos(radians);
-		sin1 = sin(radians);
-	}
-	if (bounds2.angle != 0) {
-		float radians = -(360.0f - bounds2.angle) * (PI / 180.0f);
-		cos2 = cos(radians);
-		sin2 = sin(radians);
-	}
-	
-	int overlapMinX = std::max(bounds1.minX - bounds1.scrollX, bounds2.minX - bounds2.scrollX);
-	int overlapMinY = std::max(bounds1.minY - bounds1.scrollY, bounds2.minY - bounds2.scrollY);
-	int overlapMaxX = std::min(bounds1.maxX - bounds1.scrollX, bounds2.maxX - bounds2.scrollX);
-	int overlapMaxY = std::min(bounds1.maxY - bounds1.scrollY, bounds2.maxY - bounds2.scrollY);
+	const float cos1 = bounds1.cosInv, sin1 = bounds1.sinInv;
+	const float cos2 = bounds2.cosInv, sin2 = bounds2.sinInv;
+	const int offsetX1 = scrollX1 - bounds1.centerX, offsetY1 = scrollY1 - bounds1.centerY;
+	const int offsetX2 = scrollX2 - bounds2.centerX, offsetY2 = scrollY2 - bounds2.centerY;
 	
 	for (int py = overlapMinY; py <= overlapMaxY; py++) {
 		for (int px = overlapMinX; px <= overlapMaxX; px++) {
-			float dx1 = px - bounds1.centerX + bounds1.scrollX, dy1 = py - bounds1.centerY + bounds1.scrollY;
+			float dx1 = px + offsetX1, dy1 = py + offsetY1;
 			if (bounds1.angle != 0) {
 				float nx = dx1 * cos1 - dy1 * sin1, ny = dx1 * sin1 + dy1 * cos1;
 				dx1 = nx; dy1 = ny;
@@ -1122,7 +984,7 @@ bool Frame::IsColliding(ObjectInstance *instance1, ObjectInstance *instance2)
 			bool solid1 = useMask1 ? IsPixelSolid(*maskData1, width1, height1, sampleX1, sampleY1)
 				: (lx1 >= 0 && lx1 < bounds1.width && ly1 >= 0 && ly1 < bounds1.height);
 
-			float dx2 = px - bounds2.centerX + bounds2.scrollX, dy2 = py - bounds2.centerY + bounds2.scrollY;
+			float dx2 = px + offsetX2, dy2 = py + offsetY2;
 			if (bounds2.angle != 0) {
 				float nx = dx2 * cos2 - dy2 * sin2, ny = dx2 * sin2 + dy2 * cos2;
 				dx2 = nx; dy2 = ny;
@@ -1146,52 +1008,34 @@ bool Frame::IsColliding(ObjectInstance *instance, int x, int y)
 	x -= scrollX;
 	y -= scrollY;
 
-	CollisionInstanceBounds bounds = GetInstanceBounds(instance);
-	if (x < bounds.minX - bounds.scrollX || x > bounds.maxX - bounds.scrollX || y < bounds.minY - bounds.scrollY || y > bounds.maxY - bounds.scrollY)
+	const CollisionInstanceBounds& bounds = GetInstanceBounds(instance);
+	int instScrollX = 0, instScrollY = 0;
+	if (scrollX != 0 || scrollY != 0) {
+		GetInstanceScroll(instance, instScrollX, instScrollY);
+	}
+	if (x < bounds.minX - instScrollX || x > bounds.maxX - instScrollX || y < bounds.minY - instScrollY || y > bounds.maxY - instScrollY)
 		return false;
 
-	unsigned int imageId = 0;
-	bool fineDetection = false;
-	
-	if (instance->Type == 0) {
-		imageId = ((QuickBackdrop*)instance)->shape.Image;
-	} else if (instance->Type == 1) {
-		imageId = ((Backdrop*)instance)->Image;
-		fineDetection = true;
-	}
-	if (instance->Type == 3 || instance->Type == 5 || instance->Type == 6 || instance->Type == 7) {
-		imageId = -1;
-		fineDetection = false;
-	}
-	else {
-		imageId = ((Active*)instance)->animations.GetCurrentImageHandle();
-		fineDetection = ((Active*)instance)->FineDetection;
-	}
-	if (!fineDetection)
-		return IsPointInRotatedBox(x, y, bounds);
+	unsigned int imageId = bounds.imageId;
+
+	bool fineDetection = instance->Type == 1 || (instance->Type == /*Active*/ 2 && ((Active*)instance)->FineDetection);
+
+	if (!fineDetection || imageId == CollisionInstanceBounds::NO_IMAGE)
+		return IsPointInRotatedBox(x + instScrollX, y + instScrollY, bounds);
 	
 	const std::vector<uint8_t>* maskData = Application::Instance().GetBackend()->platform->GetCollisionMaskData(imageId);
 	if (!maskData || maskData->empty())
-		return IsPointInRotatedBox(x, y, bounds);
+		return IsPointInRotatedBox(x + instScrollX, y + instScrollY, bounds);
 
-	auto imageInfo = ImageBank::Instance().GetImage(imageId);
-	if (!imageInfo) return IsPointInRotatedBox(x, y, bounds);
 
 	int width = bounds.maskWidth;
 	int height = bounds.maskHeight;
-	if (instance->Type == 0) {
-		width = ((QuickBackdrop*)instance)->Width;
-		height = ((QuickBackdrop*)instance)->Height;
-	}
 
-	float dx = x - bounds.centerX + bounds.scrollX;
-	float dy = y - bounds.centerY + bounds.scrollY;
+	float dx = (x + instScrollX) - bounds.centerX;
+	float dy = (y + instScrollY) - bounds.centerY;
 	if (bounds.angle != 0) {
-		float radians = -(360.0f - bounds.angle) * (PI / 180.0f);
-		float cosA = cos(radians);
-		float sinA = sin(radians);
-		float newX = dx * cosA - dy * sinA;
-		float newY = dx * sinA + dy * cosA;
+		float newX = dx * bounds.cosInv - dy * bounds.sinInv;
+		float newY = dx * bounds.sinInv + dy * bounds.cosInv;
 		dx = newX;
 		dy = newY;
 	}

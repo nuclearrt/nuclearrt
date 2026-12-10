@@ -17,7 +17,7 @@ public class CloseToWindowBorderCondition : ConditionBase
 
 		result.AppendLine($"for (ObjectIterator it({GetSelector(eventBase.ObjectInfo, eventBase.ObjectType)}); !it.end(); ++it) {{");
 		result.AppendLine($"    auto instance = *it;");
-		result.AppendLine($"    CollisionInstanceBounds bounds = GetInstanceBounds(instance);");
+		result.AppendLine($"    const CollisionInstanceBounds& bounds = GetInstanceBounds(instance);");
 		result.AppendLine($"    if (bounds.minX {(negated ? ">" : "<=")} (GetXLeftEdge() + {border}).GetIntValue() &&");
 		result.AppendLine($"        bounds.maxX {(negated ? "<" : ">=")} (GetXRightEdge() - {border}).GetIntValue() &&");
 		result.AppendLine($"        bounds.minY {(negated ? ">" : "<=")} (GetYTopEdge() + {border}).GetIntValue() &&");

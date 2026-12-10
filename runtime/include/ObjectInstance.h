@@ -1,6 +1,7 @@
 #pragma once
 
 #include <algorithm>
+#include <cmath>
 #include <memory>
 #include <string>
 #include <vector>
@@ -67,9 +68,10 @@ public:
 	bool isSelected = false;
     bool FollowFrame = false;
 
-    bool collisionBoundsDirty = true;
-    CollisionInstanceBounds collisionBounds = {0};
+    mutable bool collisionBoundsDirty = true;
+    mutable CollisionInstanceBounds collisionBounds = {0};
 public:
+    const CollisionInstanceBounds& GetBounds() const;
 
     CValue GetEffectInstanceParameter(const CValue& name) const {
         if (effectInstance == nullptr)
