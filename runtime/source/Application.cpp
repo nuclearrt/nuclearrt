@@ -4,6 +4,7 @@
 #include "Transition.h"
 #include "GraphicsBackend.h"
 #include "AudioBackend.h"
+#include "MathHelper.h"
 #include "PlatformBackend.h"
 #include <set>
 
@@ -106,7 +107,8 @@ void Application::SetTargetFPS(int fps)
 
 int Application::GetCurrentFPS() const
 {
-	return static_cast<int>(1000 / (backend->platform->GetTicks() - frameTime));
+	const auto elapsedMs = backend->platform->GetTicks() - frameTime;
+	return static_cast<int>(1000.0 / MathHelper::GetSafeDivision() / elapsedMs);
 }
 
 void Application::Loop()
