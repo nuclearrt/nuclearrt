@@ -30,7 +30,7 @@ private:
     int x = 0;
     int y = 0;
 
-    int RGBCoefficient = 0xFFFFFFFF;
+    int RGBCoefficient = 0x00FFFFFF;
 public:
 
     CValue GetX() const {
