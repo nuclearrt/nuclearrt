@@ -2,7 +2,7 @@ using System.Diagnostics;
 using System.IO.Compression;
 
 string[] allSteps = ["toolchain", "exporter", "plugin", "extension", "installer"];
-
+bool skipInstaller = false;
 string version = null;
 for (int i = 0; i < args.Length; i++)
 {
@@ -12,6 +12,10 @@ for (int i = 0; i < args.Length; i++)
 	{
 		if (++i >= args.Length) return Fail("--version needs a value");
 		version = args[i];
+	}
+	else if (arg == "--skip-installer")
+	{
+		skipInstaller = true;
 	}
 }
 
@@ -29,7 +33,7 @@ try
 			case "exporter": BuildExporter(); break;
 			case "plugin": BuildPlugin(); break;
 			case "extension": BuildExtension(); break;
-			case "installer": BuildInstaller(); break;
+			case "installer": if (!skipInstaller) BuildInstaller(); break;
 		}
 	}
 }
@@ -50,7 +54,7 @@ void BuildExporter()
 	if (Directory.Exists(publishDir)) Directory.Delete(publishDir, true);
 
 	Run("dotnet", ["publish", Path.Combine(root, "exporter", "exporter.csproj"),
-		"-c", "Release", "-r", "win-x64", "--self-contained", "false", "-o", publishDir, "--nologo"], root);
+		"-c", "Release", "-r", "win-x64", "--self-contained", "-o", publishDir, "--nologo"], root);
 }
 
 void BuildPlugin() =>
