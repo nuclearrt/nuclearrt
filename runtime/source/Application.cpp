@@ -182,7 +182,7 @@ bool Application::RandomChance(CValue chance, CValue max)
 	return RandomChance(chance.GetIntValue(), max.GetIntValue());
 }
 
-void Application::LoadFrame(int frameIndex)
+void Application::LoadFrame(int frameIndex, bool saveGlobalData)
 {
 	if (frameIndex < 0)
 	{
@@ -208,8 +208,11 @@ void Application::LoadFrame(int frameIndex)
 		oldSoundsUsed = currentFrame->GetSoundsUsed();
 
 		// merge current frame's global object data with existing data
-		std::vector<ObjectGlobalData*> frameData = currentFrame->GetGlobalObjectData();
-		MergeGlobalObjectData(frameData);
+		if (saveGlobalData)
+		{
+			std::vector<ObjectGlobalData*> frameData = currentFrame->GetGlobalObjectData();
+			MergeGlobalObjectData(frameData);
+		}
 	}
 
 	currentFrame = FrameFactory::CreateFrame(frameIndex);
@@ -305,6 +308,19 @@ void Application::LoadFrame(int frameIndex)
 
 	backend->platform->Log("Loaded frame " + std::to_string(frameIndex));
 	if (!GetAppData()->GetSampleOverFrame()) backend->audio->StopSample(-1, false);
+}
+
+void Application::ResetGlobalData()
+{
+	globalObjectData.clear();
+
+	// display settings and controls changed at runtime are kept
+	AppData initialData;
+	initialData.Initialize();
+	appData->SetGlobalValues(initialData.GetGlobalValues());
+	appData->SetGlobalStrings(initialData.GetGlobalStrings());
+	appData->SetPlayerScores(initialData.GetPlayerScores());
+	appData->SetPlayerLives(initialData.GetPlayerLives());
 }
 
 void Application::MergeGlobalObjectData(std::vector<ObjectGlobalData*> frameData)
@@ -497,8 +513,8 @@ void Application::RunState()
 			break;
 		case GameState::RestartApplication:
 			fadeOutCompleted = false;
-			globalObjectData.clear();
-			LoadFrame(0);
+			ResetGlobalData();
+			LoadFrame(0, false);
 			currentState = GameState::StartOfFrame;
 			break;
 		case GameState::StartOfFrame:
@@ -521,7 +537,7 @@ void Application::RunState()
 			break;
 		case GameState::RestartFrame:
 			fadeOutCompleted = false;
-			LoadFrame(currentFrame->Index);
+			LoadFrame(currentFrame->Index, false);
 			currentState = GameState::StartOfFrame;
 			break;
 		case GameState::EndApplication:

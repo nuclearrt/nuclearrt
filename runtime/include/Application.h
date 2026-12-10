@@ -70,7 +70,8 @@ private:
 	Input* input = nullptr;
 	
 	std::unique_ptr<Frame> currentFrame;
-	void LoadFrame(int frameIndex);
+	void LoadFrame(int frameIndex, bool saveGlobalData = true);
+	void ResetGlobalData();
 
 	GameState currentState;
 	int newFrameIndex;
