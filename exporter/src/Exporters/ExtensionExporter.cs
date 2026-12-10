@@ -19,6 +19,7 @@ public static class ExtensionExporterRegistry
 		new IniPlusPlusExporter(),
 		new EasingObjectExporter(),
 		new XBOXGamepadExporter(),
+		new JoypadExporter(),
 		new CrasherExporter(),
 		new ArrayExporter(),
 		new AdvCommentExporter(),
