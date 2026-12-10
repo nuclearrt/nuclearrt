@@ -1,10 +1,12 @@
 #pragma once
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
+#include "ObjectInstance.h"
+
 class EffectInstance;
-class ObjectInstance;
 
 class Layer {
 public:
@@ -29,6 +31,23 @@ public:
 	bool Visible = true;
 	
 	std::vector<ObjectInstance*> instances;
+
+	std::vector<ObjectInstance*>::iterator ObjectsBegin() {
+		return std::partition_point(instances.begin(), instances.end(), [](ObjectInstance* instance) { return instance->Type <= 1; });
+	}
+
+	void AddToFront(ObjectInstance* instance) {
+		instances.insert(instance->Type <= 1 ? ObjectsBegin() : instances.end(), instance);
+	}
+
+	void AddToBack(ObjectInstance* instance) {
+		instances.insert(instance->Type <= 1 ? instances.begin() : ObjectsBegin(), instance);
+	}
+
+	void Remove(ObjectInstance* instance) {
+		auto it = std::find(instances.begin(), instances.end(), instance);
+		if (it != instances.end()) instances.erase(it);
+	}
 
 	unsigned char GetEffectParameter() const {
         return EffectParameter;

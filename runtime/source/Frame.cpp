@@ -657,7 +657,7 @@ ObjectInstance* Frame::CreateInstance(ObjectInstance* createdInstance, short x, 
 		((Extension*)createdInstance)->Initialize();
 	}
 
-	Layers[createdInstance->Layer].instances.push_back(createdInstance);
+	Layers[createdInstance->Layer].AddToFront(createdInstance);
 
 	return createdInstance;
 }
@@ -700,21 +700,21 @@ void Frame::MoveObjectToLayer(ObjectInstance* instance, unsigned int layer)
 	if (instance->Layer == layer) return;
 	if (layer >= Layers.size()) return;
 
-	Layers[instance->Layer].instances.erase(std::find(Layers[instance->Layer].instances.begin(), Layers[instance->Layer].instances.end(), instance));
-	Layers[layer].instances.push_back(instance);
+	Layers[instance->Layer].Remove(instance);
+	Layers[layer].AddToFront(instance);
 	instance->Layer = layer;
 }
 
 void Frame::MoveObjectToFront(ObjectInstance* instance)
 {	
-	Layers[instance->Layer].instances.erase(std::find(Layers[instance->Layer].instances.begin(), Layers[instance->Layer].instances.end(), instance));
-	Layers[instance->Layer].instances.push_back(instance);
+	Layers[instance->Layer].Remove(instance);
+	Layers[instance->Layer].AddToFront(instance);
 }
 
 void Frame::MoveObjectToBack(ObjectInstance* instance)
 {
-	Layers[instance->Layer].instances.erase(std::find(Layers[instance->Layer].instances.begin(), Layers[instance->Layer].instances.end(), instance));
-	Layers[instance->Layer].instances.insert(Layers[instance->Layer].instances.begin(), instance);
+	Layers[instance->Layer].Remove(instance);
+	Layers[instance->Layer].AddToBack(instance);
 }
 
 void Frame::MoveObjectInFrontOf(ObjectInstance* instance, unsigned int oiHandle)
@@ -728,7 +728,7 @@ void Frame::MoveObjectInFrontOf(ObjectInstance* instance, unsigned int oiHandle)
 	int maxIndex = -1;
 	for (int i = 0; i < (int)instances.size(); i++)
 	{
-		if (i != selfIndex && instances[i]->ObjectInfoHandle == oiHandle)
+		if (i != selfIndex && instances[i]->ObjectInfoHandle == oiHandle && instances[i]->Type > 1 && instance->Type > 1)
 		{
 			maxIndex = i;
 		}
@@ -751,7 +751,7 @@ void Frame::MoveObjectBehindOf(ObjectInstance* instance, unsigned int oiHandle)
 	int minIndex = -1;
 	for (int i = 0; i < (int)instances.size(); i++)
 	{
-		if (i != selfIndex && instances[i]->ObjectInfoHandle == oiHandle)
+		if (i != selfIndex && instances[i]->ObjectInfoHandle == oiHandle && instances[i]->Type > 1 && instance->Type > 1)
 		{
 			minIndex = i;
 			break;
