@@ -28,6 +28,8 @@ private:
     unsigned int Angle = 0;
     int x = 0;
     int y = 0;
+
+    int RGBCoefficient = 0xFFFFFFFF;
 public:
 
     CValue GetX() const {
@@ -56,7 +58,6 @@ public:
         collisionBoundsDirty = true;
     }
 
-    int RGBCoefficient = 0xFFFFFFFF;
     int Effect = 0;
     EffectInstance* effectInstance = nullptr;
 
@@ -89,6 +90,14 @@ public:
 
     void SetBlendCoefficient(const CValue& blendCoefficient) {
         RGBCoefficient = (RGBCoefficient & 0x00FFFFFF) | (std::clamp(blendCoefficient.GetIntValue(), 0, 255) << 24);
+    }
+
+    void SetRGBCoefficient(const CValue& value) {
+        RGBCoefficient = (RGBCoefficient & 0xFF000000) | (value.GetIntValue() & 0x00FFFFFF);
+    }
+
+    CValue GetRGBCoefficient() const {
+        return CValue(RGBCoefficient & 0x00FFFFFF);
     }
     
     unsigned int GetAngle() const {

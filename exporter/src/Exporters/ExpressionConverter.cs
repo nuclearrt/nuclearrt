@@ -247,9 +247,9 @@ public class ExpressionConverter
 			case 28: // RGBCoef
 				{
 					if (UseInstance(expression, eventBase))
-						return stringBuilder.Append("instance->RGBCoefficient");
+						return stringBuilder.Append("instance->GetRGBCoefficient()");
 					else
-						return stringBuilder.Append($"({objectSelector}.Count() > 0 ? (*{objectSelector}.begin())->RGBCoefficient : 0)");
+						return stringBuilder.Append($"({objectSelector}.Count() > 0 ? (*{objectSelector}.begin())->GetRGBCoefficient() : CValue(0))");
 				}
 			case 29: // Effect Parameter
 				{
