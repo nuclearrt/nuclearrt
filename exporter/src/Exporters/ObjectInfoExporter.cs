@@ -131,14 +131,11 @@ public class ObjectInfoExporter : BaseExporter
 				result.AppendLine($"instance->effectInstance->SetParameter(\"{parameter.Name}\", {value});");
 			}
 		}
-		else
-		{
-			if (objectInfo.InkEffect != 1)
-				result.AppendLine($"instance->SetBlendCoefficient({Math.Clamp(objectInfo.blend, (byte)0, (byte)255)});");
-			else
-				result.AppendLine($"instance->SetBlendCoefficient({Math.Clamp(objectInfo.InkEffectValue * 2, 0, 255)});");
 
-		}
+		if (objectInfo.InkEffect != 1)
+			result.AppendLine($"instance->SetBlendCoefficient({Math.Clamp(objectInfo.blend, (byte)0, (byte)255)});");
+		else
+			result.AppendLine($"instance->SetBlendCoefficient({Math.Clamp(objectInfo.InkEffectValue * 2, 0, 255)});");
 
 		{
 			if (objectInfo.properties is ObjectCommon common)
