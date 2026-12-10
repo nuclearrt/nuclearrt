@@ -251,25 +251,25 @@ void SDL2AudioBackend::UnloadSound(int id) {
 	soundCache.erase(it);
 }
 
-bool SDL2AudioBackend::LoadSampleFile(std::string path) {
+bool SDL2AudioBackend::LoadSampleFile(const CValue& path) {
 	AudioStreamLock lock(audio_device);
-	backend->GetPlatform()->Log("Loading Sample File : " + path);
-	std::filesystem::path fullPath = path;
+	backend->GetPlatform()->Log("Loading Sample File : " + path.GetStringValue());
+	std::filesystem::path fullPath = path.GetStringValue();
 	std::string type = fullPath.extension().string();
 	SampleFile sampleFile;
 	if (type == ".wav") {
-		if (!SDL_LoadWAV(path.c_str(), &sampleFile.spec, &sampleFile.data, &sampleFile.data_len)) {
+		if (!SDL_LoadWAV(path.GetStringValue().c_str(), &sampleFile.spec, &sampleFile.data, &sampleFile.data_len)) {
 			backend->GetPlatform()->Log("Failed to load WAV file : " + std::string(SDL_GetError()));
 			return false;
 		}
-		backend->GetPlatform()->Log("Loaded WAV Sample File : " + path);
+		backend->GetPlatform()->Log("Loaded WAV Sample File : " + path.GetStringValue());
 	}
 	else if (type == ".ogg") {
 		int channels, samplerate;
 		short* output = nullptr;
-		int numSamples = stb_vorbis_decode_filename(path.c_str(), &channels, &samplerate, &output);
+		int numSamples = stb_vorbis_decode_filename(path.GetStringValue().c_str(), &channels, &samplerate, &output);
 		if (numSamples <= 0 || !output) {
-			backend->GetPlatform()->Log("Failed to load OGG file : " + path);
+			backend->GetPlatform()->Log("Failed to load OGG file : " + path.GetStringValue());
 			return false;
 		}
 		int totalSamples = numSamples * channels;
@@ -280,11 +280,11 @@ bool SDL2AudioBackend::LoadSampleFile(std::string path) {
 		sampleFile.spec.format = AUDIO_S16SYS;
 		sampleFile.spec.channels = static_cast<Uint8>(channels);
 		free(output);
-		backend->GetPlatform()->Log("Loaded OGG file : " + path);
+		backend->GetPlatform()->Log("Loaded OGG file : " + path.GetStringValue());
 	}
 	else if (type == ".mp3") {
 		drmp3 mp3;
-		if (!drmp3_init_file(&mp3, path.c_str(), NULL)) {
+		if (!drmp3_init_file(&mp3, path.GetStringValue().c_str(), NULL)) {
 			backend->platform->Log("Couldn't find MP3 file");
 			return false;
 		}
@@ -314,7 +314,7 @@ bool SDL2AudioBackend::LoadSampleFile(std::string path) {
 		backend->GetPlatform()->Log("Audio File" + type + "not supported.");
 		return false;
 	}
-	sampleFile.pathName = path;
+	sampleFile.pathName = path.GetStringValue();
 	sampleFiles.emplace(sampleFile.pathName, sampleFile);
 	return true;
 }
@@ -381,45 +381,47 @@ void SDL2AudioBackend::PlaySample(int id, int channel, int loops, int freq, bool
 	//backend->GetPlatform()->Log("Sample ID " + std::to_string(id) + " is now playing at channel " + std::to_string(channel) + ".");
 }
 
-void SDL2AudioBackend::PlaySampleFile(std::string path, int channel, int loops) {
+void SDL2AudioBackend::PlaySampleFile(const CValue& path, const CValue& channel, const CValue& loops) {
 	AudioStreamLock lock(audio_device);
-	auto it = sampleFiles.find(path);
+	auto it = sampleFiles.find(path.GetStringValue());
 	if (it == sampleFiles.end()) {
 		backend->GetPlatform()->Log("Can't find sample path.");
 		return;
 	}
 	SampleFile& sampleFile = it->second;
-	if (channels[channel].stream || channels[channel].data || channels[channel].lock || channels[channel].uninterruptable) return;
-	StopSample(channel, true);
-	channels[channel].data = (Uint8*)SDL_malloc(sampleFile.data_len);
-	SDL_memcpy(channels[channel].data, sampleFile.data, sampleFile.data_len);
-	channels[channel].data_len = sampleFile.data_len;
-	channels[channel].spec = sampleFile.spec;
 
-	channels[channel].stream = SDL_NewAudioStream(channels[channel].spec.format, channels[channel].spec.channels, channels[channel].spec.freq, spec.format, spec.channels, spec.freq);
-	if (!channels[channel].stream) {
+	int channelIndex = channel.GetIntValue();
+	if (channels[channelIndex].stream || channels[channelIndex].data || channels[channelIndex].lock || channels[channelIndex].uninterruptable) return;
+	StopSample(channelIndex, true);
+	channels[channelIndex].data = (Uint8*)SDL_malloc(sampleFile.data_len);
+	SDL_memcpy(channels[channelIndex].data, sampleFile.data, sampleFile.data_len);
+	channels[channelIndex].data_len = sampleFile.data_len;
+	channels[channelIndex].spec = sampleFile.spec;
+
+	channels[channelIndex].stream = SDL_NewAudioStream(channels[channelIndex].spec.format, channels[channelIndex].spec.channels, channels[channelIndex].spec.freq, spec.format, spec.channels, spec.freq);
+	if (!channels[channelIndex].stream) {
 		backend->GetPlatform()->Log("SDL_NewAudioStream error : " + std::string(SDL_GetError()));
-		channels[channel].stream = nullptr;
+		channels[channelIndex].stream = nullptr;
 		return;
 	}
-	channels[channel].loop = (loops <= 0);
-	channels[channel].position = 0;
-	channels[channel].pause = false;
-	channels[channel].name = sampleFile.pathName;
-	channels[channel].uninterruptable = false;
-	if (channels[channel].loop) SDL_AudioStreamPut(channels[channel].stream, channels[channel].data, channels[channel].data_len);
+	channels[channelIndex].loop = (loops.GetIntValue() <= 0);
+	channels[channelIndex].position = 0;
+	channels[channelIndex].pause = false;
+	channels[channelIndex].name = sampleFile.pathName;
+	channels[channelIndex].uninterruptable = false;
+	if (channels[channelIndex].loop) SDL_AudioStreamPut(channels[channelIndex].stream, channels[channelIndex].data, channels[channelIndex].data_len);
 	else {
-		for (int i = 1; i <= loops; i++) {
-			SDL_AudioStreamPut(channels[channel].stream, channels[channel].data, channels[channel].data_len);
+		for (int i = 1; i <= loops.GetIntValue(); i++) {
+			SDL_AudioStreamPut(channels[channelIndex].stream, channels[channelIndex].data, channels[channelIndex].data_len);
 		}
 	}
-	SetSampleVolume(mainVol, channel, true);
+	SetSampleVolume(mainVol, channelIndex, true);
 	DiscardSampleFile(path);
 }
 
-void SDL2AudioBackend::DiscardSampleFile(std::string path) {
+void SDL2AudioBackend::DiscardSampleFile(const CValue& path) {
 	AudioStreamLock lock(audio_device);
-	auto it = sampleFiles.find(path);
+	auto it = sampleFiles.find(path.GetStringValue());
 	if (it == sampleFiles.end()) {
 		backend->GetPlatform()->Log("Can't find sample path.");
 		return;
