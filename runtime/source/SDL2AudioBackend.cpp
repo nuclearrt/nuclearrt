@@ -598,10 +598,10 @@ CValue SDL2AudioBackend::GetChannelName(CValue channel) {
 	return CValue(channels[channel.GetIntValue()].name);
 }
 
-void SDL2AudioBackend::LockChannel(int channel, bool unlock) {
+void SDL2AudioBackend::LockChannel(const CValue& channel, bool unlock) {
 	AudioStreamLock lock(audio_device);
-	if (channel < 0 || channel >= SDL_arraysize(channels)) return;
-	channels[channel].lock = !unlock;
+	if (channel.GetIntValue() < 0 || channel.GetIntValue() >= SDL_arraysize(channels)) return;
+	channels[channel.GetIntValue()].lock = !unlock;
 }
 
 CValue SDL2AudioBackend::GetSampleDuration(int id, bool channel) {

@@ -59,7 +59,7 @@ public:
 	CValue GetChannelVolume(CValue id) override;
 	CValue GetChannelName(CValue channel) override;
 	void SetSampleVolume(float volume, int id, bool channel) override;
-	void LockChannel(int channel, bool unlock) override;
+	void LockChannel(const CValue& channel, bool unlock) override;
 	void SetSamplePan(float pan, int id, bool channel) override;
 	CValue GetSamplePan(int id, bool channel) override;
 	void SetSampleFreq(int freq, int id, bool channel) override;

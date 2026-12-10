@@ -23,7 +23,7 @@ public:
 	virtual CValue GetSampleVolume(std::string name) {return 0;}
 	virtual CValue GetChannelVolume(CValue id) {return CValue(0);}
 	virtual CValue GetChannelName(CValue channel) {return CValue("");}
-	virtual void LockChannel(int channel, bool unlock) {}
+	virtual void LockChannel(const CValue& channel, bool unlock) {}
 	virtual void SetSamplePan(float pan, int id, bool channel) {}
 	virtual CValue GetSamplePan(int id, bool channel) {return 0;}
 	virtual CValue GetSampleFreq(int id, bool channel) {return 0;}
