@@ -820,13 +820,13 @@ public class EventProcessor
 	// utilities
 	public static string GetEventBaseName(EventGroup evt)
 	{
-		int index = Exporter.Instance.GameData.Frames[Exporter.Instance.CurrentFrame].events.Items.IndexOf(evt);
+		int index = Exporter.Instance.GameData.Frames[Exporter.Instance.CurrentFrame].events.Items.IndexOf(evt) + 1;
 		return $"event_{index}";
 	}
 
 	public static string GetEventName(EventGroup evt)
 	{
-		int index = Exporter.Instance.GameData.Frames[Exporter.Instance.CurrentFrame].events.Items.IndexOf(evt);
+		int index = Exporter.Instance.GameData.Frames[Exporter.Instance.CurrentFrame].events.Items.IndexOf(evt) + 1;
 		return $"Event_{index}";
 	}
 
