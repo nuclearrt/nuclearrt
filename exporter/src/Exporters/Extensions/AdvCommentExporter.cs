@@ -110,18 +110,4 @@ public class AdvCommentExporter : ExtensionExporter
 
 		return result.ToString();
 	}
-
-	public override string ExportExpression(Expression expression, EventBase eventBase = null)
-	{
-		string result;
-
-		switch (expression.Num)
-		{
-			default:
-				result = $"(/* Advanced Comment object expression {expression.Num} not implemented */";
-				break;
-		}
-
-		return result;
-	}
 }

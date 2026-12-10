@@ -45,7 +45,7 @@ public class storefloatExporter : ExtensionExporter
 		return result.ToString();
 	}
 
-	public override string ExportExpression(Expression expression, EventBase eventBase = null)
+	public override string? ExportExpression(Expression expression, EventBase eventBase = null)
 	{
 		string result;
 
@@ -58,8 +58,7 @@ public class storefloatExporter : ExtensionExporter
 				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->LongToFloat(";
 				break;
 			default:
-				result = $"(/* storefloat expression {expression.Num} not implemented */";
-				break;
+				return null;
 		}
 
 		return result;

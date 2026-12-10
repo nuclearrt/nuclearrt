@@ -96,7 +96,7 @@ public class XBOXGamepadExporter : ExtensionExporter
 		return result.ToString();
 	}
 
-	public override string ExportExpression(Expression expression, EventBase eventBase = null)
+	public override string? ExportExpression(Expression expression, EventBase eventBase = null)
 	{
 		string result;
 
@@ -169,8 +169,7 @@ public class XBOXGamepadExporter : ExtensionExporter
 				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->FindPressedButton(";
 				break;
 			default:
-				result = $"(/* XBOX Gamepad expression {expression.Num} not implemented */";
-				break;
+				return null;
 		}
 
 		return result;

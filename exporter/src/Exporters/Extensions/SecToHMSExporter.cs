@@ -48,7 +48,7 @@ public class SecToHMSExporter : ExtensionExporter
 		return result.ToString();
 	}
 
-	public override string ExportExpression(Expression expression, EventBase eventBase = null)
+	public override string? ExportExpression(Expression expression, EventBase eventBase = null)
 	{
 		string result;
 
@@ -64,8 +64,7 @@ public class SecToHMSExporter : ExtensionExporter
 				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->GetSeconds()";
 				break;
 			default:
-				result = $"(/* Seconds to HMS expression {expression.Num} not implemented */";
-				break;
+				return null;
 		}
 
 		return result;

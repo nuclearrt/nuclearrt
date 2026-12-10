@@ -45,7 +45,7 @@ public class IntegerSplitExporter : ExtensionExporter
 		return result.ToString();
 	}
 
-	public override string ExportExpression(Expression expression, EventBase eventBase = null)
+	public override string? ExportExpression(Expression expression, EventBase eventBase = null)
 	{
 		string result;
 
@@ -61,8 +61,7 @@ public class IntegerSplitExporter : ExtensionExporter
 				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->MakeLong(";
 				break;
 			default:
-				result = $"(/* Integer Split expression {expression.Num} not implemented */";
-				break;
+				return null;
 		}
 
 		return result;

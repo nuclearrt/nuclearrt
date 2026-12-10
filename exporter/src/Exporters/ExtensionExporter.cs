@@ -78,9 +78,9 @@ public abstract class ExtensionExporter
 		return $"// Extension action {ExtensionName}:{actionNum} not implemented";
 	}
 
-	public virtual string ExportExpression(Expression expression, EventBase eventBase = null)
+	public virtual string? ExportExpression(Expression expression, EventBase eventBase = null)
 	{
-		return $"0 /* Extension expression {ExtensionName}:{expression.Num} not implemented */";
+		return null;
 	}
 
 	public bool CanHandle(string extensionName)
