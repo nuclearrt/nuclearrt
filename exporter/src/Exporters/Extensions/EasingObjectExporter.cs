@@ -3,6 +3,7 @@ using CTFAK.CCN.Chunks.Frame;
 using System.Text;
 using CTFAK.MMFParser.EXE.Loaders.Events.Parameters;
 using CTFAK.CCN.Chunks;
+using System.Globalization;
 
 public class EasingObjectExporter : ExtensionExporter
 {
@@ -18,7 +19,7 @@ public class EasingObjectExporter : ExtensionExporter
 		float amplitude = reader.ReadSingle();
 		float period = reader.ReadSingle();
 
-		return CreateExtension($"{overshoot:F}f, {amplitude:F}f, {period:F}f");
+		return CreateExtension($"{overshoot.ToString("F", CultureInfo.InvariantCulture)}f, {amplitude.ToString("F", CultureInfo.InvariantCulture)}f, {period.ToString("F", CultureInfo.InvariantCulture)}f");
 	}
 
 	public override string ExportCondition(EventBase eventBase, int conditionNum, ref string nextLabel, ref int orIndex, Dictionary<string, object>? parameters = null, string ifStatement = "if (", bool isGlobal = false)
