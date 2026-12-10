@@ -71,7 +71,7 @@ public class ExpressionConverter
 		{ (ObjectType.Game, 6), _ => $"CValue(Width)" }, // Frame Width
 		{ (ObjectType.Game, 7), _ => $"CValue(Height)" }, // Frame Height
 		{ (ObjectType.Game, 8),  _ => $"CValue(Index + 1)" }, // Frame
-		{ (ObjectType.Game, 10), _ => "CValue(Application::Instance().GetAppData()->GetTargetFPS())" }, // FrameRate // TODO: Verify this
+		{ (ObjectType.Game, 10), _ => "CValue(Application::Instance().GetCurrentFPS())" }, // FrameRate
 		{ (ObjectType.Game, 11), _ => $"CValue(Width)" }, // VirtualWidth
 		{ (ObjectType.Game, 12), _ => $"CValue(Height)" }, // VirtualHeight
 		{ (ObjectType.Game, 13), _ => "CValue(BackgroundColor)" }, // FrameBkdColor

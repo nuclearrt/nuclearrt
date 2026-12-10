@@ -93,34 +93,52 @@ void Application::Shutdown()
 	backend->platform->Log("Shutting down...");
 }
 
-static void Loop()
+void Application::SetTargetFPS(int fps)
 {
-	Application::Instance().Update();
-	Application::Instance().Draw();
+	if (fps < 1 || fps > 1000)
+		return;
+
+	appData->SetTargetFPS(fps);
+#ifdef PLATFORM_WEB
+	emscripten_set_main_loop_timing(EM_TIMING_SETTIMEOUT, 1000 / fps);
+#endif
+}
+
+int Application::GetCurrentFPS() const
+{
+	return static_cast<int>(1000 / (backend->platform->GetTicks() - frameTime));
+}
+
+void Application::Loop()
+{
+	frameTime = backend->platform->GetTicks();
+
+	Update();
+	Draw();
 }
 
 void Application::Run()
 {
 #ifdef PLATFORM_WEB
-	emscripten_set_main_loop(Loop, appData->GetTargetFPS(), 1);
+	emscripten_set_main_loop([]() { Application::Instance().Loop(); }, appData->GetTargetFPS(), 1);
 #else
-	unsigned int frameStart;
-	int frameTime;
-	
+	double timeLeft = 0.0;
+	unsigned int lastTicks = backend->platform->GetTicks();
+
 	while (!backend->platform->ShouldQuit())
 	{
-		int targetFPS = appData->GetTargetFPS();
-		float targetFrameTime = 1000.0f / targetFPS;
-		
-		frameStart = backend->platform->GetTicks();
-		
 		Loop();
-		
-		frameTime = backend->platform->GetTicks() - frameStart;
-		
-		if (frameTime < targetFrameTime)
+
+		double targetFrameTime = 1000.0 / appData->GetTargetFPS();
+		unsigned int ticks = backend->platform->GetTicks();
+		timeLeft += targetFrameTime - (ticks - lastTicks);
+		lastTicks = ticks;
+
+		timeLeft = std::max(timeLeft, -targetFrameTime);
+
+		if (timeLeft >= 1.0)
 		{
-			backend->platform->Delay(targetFrameTime - frameTime);
+			backend->platform->Delay(static_cast<unsigned int>(timeLeft));
 		}
 
 		if ((currentState == GameState::EndApplication && transition == nullptr && fadeOutCompleted) || currentFrame == nullptr)
