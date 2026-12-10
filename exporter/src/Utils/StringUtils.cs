@@ -83,4 +83,12 @@ public static class StringUtils
 
 		return SanitizeString(input).Replace("\\", "_");
 	}
+
+	public static string SanitizeDNSIdentifier(string input)
+	{
+		if (string.IsNullOrEmpty(input))
+			return string.Empty;
+
+		return new string([.. input.Where(char.IsLetterOrDigit)]);
+	}
 }
