@@ -572,7 +572,7 @@ public class ExpressionConverter
 		else if (expression.ObjectType > 0)
 			result = HandleRuntimeObjectExpr(new StringBuilder(), expression, eventBase);
 
-		if (result == null)
+		if (result == null && expression.ObjectType < 32)
 			Logger.Log($"No expression match, ObjectType: {expression.ObjectType}, Num: {expression.Num}", LogLevel.Error);
 
 		return result?.ToString();
