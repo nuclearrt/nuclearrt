@@ -24,13 +24,13 @@ Animations::Animations(std::shared_ptr<const std::vector<Sequence*>> sequences) 
 	}
 }
 
-bool Animations::IsSequencePlaying(int sequence) const {
+bool Animations::IsSequencePlaying(const CValue& sequence) const {
 	int displayedSequence = forcedSequence != -1 ? forcedSequence : CurrentSequenceIndex;
-	return displayedSequence == sequence;
+	return displayedSequence == sequence.GetIntValue();
 }
 
-bool Animations::IsSequenceOver(int sequence) const {
-	return sequenceOverThisTick == sequence;
+bool Animations::IsSequenceOver(const CValue& sequence) const {
+	return sequenceOverThisTick == sequence.GetIntValue();
 }
 
 bool Animations::IsFacingDirection(int directionIndex) const

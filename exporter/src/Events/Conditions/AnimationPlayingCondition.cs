@@ -13,9 +13,9 @@ public class AnimationPlayingCondition : ConditionBase
 
 		string sequence;
 		if (eventBase.Items[0].Loader is ExpressionParameter)
-			sequence = $"(({ConvertExpression(eventBase, 0)}) - 1)";
+			sequence = $"({ConvertExpression(eventBase, 0)} - 1)";
 		else
-			sequence = ((Short)eventBase.Items[0].Loader).Value.ToString();
+			sequence = $"CValue({((Short)eventBase.Items[0].Loader).Value})";
 
 		result.AppendLine($"for (ObjectIterator it({GetSelector(eventBase.ObjectInfo, eventBase.ObjectType)}); !it.end(); ++it) {{");
 		result.AppendLine($"    auto instance = *it;");

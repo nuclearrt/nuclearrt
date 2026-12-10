@@ -115,7 +115,7 @@ public class ArrayExporter : ExtensionExporter
 		return result.ToString();
 	}
 
-	public override string ExportExpression(Expression expression, EventBase eventBase = null)
+	public override string? ExportExpression(Expression expression, EventBase eventBase = null)
 	{
 		string result;
 
@@ -156,8 +156,7 @@ public class ArrayExporter : ExtensionExporter
 				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->Data->GetZDimension()";
 				break;
 			default:
-				result = $"0 /* Array expression {expression.Num} not implemented */";
-				break;
+				return null;
 		}
 
 		return result;

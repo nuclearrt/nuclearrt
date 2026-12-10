@@ -75,7 +75,7 @@ public class KcRuntimeExporter : ExtensionExporter
 		return result.ToString();
 	}
 
-	public override string ExportExpression(Expression expression, EventBase eventBase = null)
+	public override string? ExportExpression(Expression expression, EventBase eventBase = null)
 	{
 		string result;
 
@@ -85,8 +85,7 @@ public class KcRuntimeExporter : ExtensionExporter
 				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->GetRuntimeName(";
 				break;
 			default:
-				result = $"(/* Runtime object expression {expression.Num} not implemented */";
-				break;
+				return null;
 		}
 
 		return result;

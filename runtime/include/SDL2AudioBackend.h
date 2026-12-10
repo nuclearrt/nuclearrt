@@ -46,11 +46,11 @@ public:
 	bool LoadSample(int id, int channel) override;
 	bool LoadSound(int id) override;
 	void UnloadSound(int id) override;
-	bool LoadSampleFile(std::string path) override;
+	bool LoadSampleFile(const CValue& path) override;
 	int FindSample(std::string name) override;
 	void PlaySample(int id, int channel, int loops, int freq, bool uninterruptable, float volume, float pan) override;
-	void PlaySampleFile(std::string path, int channel, int loops) override;
-	void DiscardSampleFile(std::string path) override;
+	void PlaySampleFile(const CValue& path, const CValue& channel, const CValue& loops) override;
+	void DiscardSampleFile(const CValue& path) override;
 	void UpdateSample() override;
 	void PauseSample(int id, bool channel, bool pause) override;
 	bool SampleState(int id, bool channel, bool pauseOrStop) override;
@@ -59,7 +59,7 @@ public:
 	CValue GetChannelVolume(CValue id) override;
 	CValue GetChannelName(CValue channel) override;
 	void SetSampleVolume(float volume, int id, bool channel) override;
-	void LockChannel(int channel, bool unlock) override;
+	void LockChannel(const CValue& channel, bool unlock) override;
 	void SetSamplePan(float pan, int id, bool channel) override;
 	CValue GetSamplePan(int id, bool channel) override;
 	CValue GetSampleDuration(int id, bool channel) override;

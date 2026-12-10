@@ -170,7 +170,7 @@ void SDL3PlatformBackend::Log(std::string text) {
 	#ifdef __EMSCRIPTEN__
 	emscripten_console_log(text.c_str());
 	#else
-	SDL_Log(text.c_str());
+	SDL_Log("%s", text.c_str());
 	#endif
 }
 #endif

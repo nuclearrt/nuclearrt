@@ -212,7 +212,7 @@ public class IniPlusPlusExporter : ExtensionExporter
 		return result.ToString();
 	}
 
-	public override string ExportExpression(Expression expression, EventBase eventBase = null)
+	public override string? ExportExpression(Expression expression, EventBase eventBase = null)
 	{
 		string result;
 
@@ -283,8 +283,7 @@ public class IniPlusPlusExporter : ExtensionExporter
 			// case 40:
 			// 	return Exp_GetCurrentFilePath_Execute();
 			default:
-				result = $"0 /* Ini++ expression {expression.Num} not implemented */";
-				break;
+				return null;
 		}
 
 		return result;

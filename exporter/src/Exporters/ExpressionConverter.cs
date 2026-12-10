@@ -1,13 +1,9 @@
-using Avalonia.Styling;
-using CTFAK.CCN;
 using CTFAK.CCN.Chunks.Frame;
 using CTFAK.CCN.Chunks.Objects;
-using CTFAK.MFA;
 using CTFAK.MMFParser.EXE.Loaders.Events.Expressions;
 using CTFAK.MMFParser.EXE.Loaders.Events.Parameters;
 using CTFAK.Utils;
 using System.Text;
-using static CTFAK.CCN.Constants;
 
 // TODO: use enums for each objetc expression id for readablity?
 public class ExpressionConverter
@@ -80,7 +76,7 @@ public class ExpressionConverter
 		{ (ObjectType.Game, 12), _ => $"CValue(Height)" }, // VirtualHeight
 		{ (ObjectType.Game, 13), _ => "CValue(BackgroundColor)" }, // FrameBkdColor
 		{ (ObjectType.Game, 14), _ => "CValue(8)" }, // DisplayMode //TODO : acts as DirectX 9
-		{ (ObjectType.Game, 15), _ => "0" }, // PixelShaderVersion // TODO
+		{ (ObjectType.Game, 15), _ => "CValue(0)" }, // PixelShaderVersion // TODO
 
 		//Speaker
 		{ (ObjectType.Speaker, 0), _ => "Application::Instance().GetBackend()->audio->GetSampleVolume(CValue(-1))" }, // Main Volume
@@ -133,10 +129,10 @@ public class ExpressionConverter
 		{ (ObjectType.System, 33), _ => "MathHelper::ASin(" }, // ASin
 		{ (ObjectType.System, 34), _ => "MathHelper::ATan(" }, // ATan
 		{ (ObjectType.System, 35), _ => "~(" }, // NOT
-		{ (ObjectType.System, 36), _ => "0" }, // Number of Dropped Files
-		{ (ObjectType.System, 37), _ => "\"\"" }, // Dropped File Path$(index) // TODO
-		{ (ObjectType.System, 38), _ => "\"\"" }, // Command Line$ // TODO
-		{ (ObjectType.System, 39), _ => "\"\"" }, // Command Item$ // TODO
+		{ (ObjectType.System, 36), _ => "CValue(0)" }, // Number of Dropped Files
+		{ (ObjectType.System, 37), _ => "CValue(\"\")" }, // Dropped File Path$(index) // TODO
+		{ (ObjectType.System, 38), _ => "CValue(\"\")" }, // Command Line$ // TODO
+		{ (ObjectType.System, 39), _ => "CValue(\"\")" }, // Command Item$ // TODO
 		{ (ObjectType.System, 40), _ => "MathHelper::Min(" }, // Min(
 		{ (ObjectType.System, 41), _ => "MathHelper::Max(" }, // Max(
 		{ (ObjectType.System, 42), _ => "MathHelper::GetRGB(" }, // GetRGB
@@ -185,7 +181,7 @@ public class ExpressionConverter
 		return (int)value.Value;
 	}
 
-	private static void HandleSystemExpr(StringBuilder stringBuilder, Expression expression, EventBase eventBase = null)
+	private static StringBuilder? HandleSystemExpr(StringBuilder stringBuilder, Expression expression, EventBase eventBase = null)
 	{
 		switch (expression.Num)
 		{
@@ -195,10 +191,9 @@ public class ExpressionConverter
 				if (loader is StringExp) stringBuilder.Append($"CValue(\"{(loader as StringExp).Value}\")");
 				else if (loader is DoubleExp) stringBuilder.Append($"CValue({Convert.ToDouble(loader.Value).ToString("0.0###############", System.Globalization.CultureInfo.InvariantCulture)})");
 				else stringBuilder.Append($"CValue({loader.Value})");
-				break;
+				return stringBuilder;
 			default:
-				HandleUnimplemented(stringBuilder, expression, eventBase);
-				break;
+				return null;
 		}
 	}
 
@@ -209,7 +204,7 @@ public class ExpressionConverter
 			&& expression.ObjectInfo == eventBase.ObjectInfo;
 	}
 
-	private static StringBuilder HandleRuntimeObjectExpr(StringBuilder stringBuilder, Expression expression, EventBase eventBase = null)
+	private static StringBuilder? HandleRuntimeObjectExpr(StringBuilder stringBuilder, Expression expression, EventBase eventBase = null)
 	{
 		var objectSelector = GetSelector(expression.ObjectInfo, expression.ObjectType);
 		// common expressions
@@ -354,17 +349,18 @@ public class ExpressionConverter
 		if (expression.ObjectType >= 32)
 		{
 			var exporter = ExtensionExporterRegistry.GetExporterByObjectInfo(expression.ObjectInfo, Exporter.Instance.CurrentFrame);
-			expression.Num -= 80;
-
 			if (exporter == null)
 			{
 				ObjectCommon? common = Exporter.Instance.GameData.frameitems.GetValueOrDefault(GetObject(expression.ObjectInfo, Exporter.Instance.CurrentFrame).Item1)?.properties as ObjectCommon;
-				Logger.Log($"Extension exporter not found for ObjectInfo {expression.ObjectInfo} ({common?.Identifier ?? ""})", LogLevel.Error);
-				stringBuilder.Append($"Extension exporter not found for ObjectInfo {expression.ObjectInfo} ({common?.Identifier ?? ""}). ({expression.ObjectType}, {expression.Num})");
-				HandleUnimplemented(stringBuilder, expression, eventBase);
-				return stringBuilder;
+				Logger.Log($"Extension exporter not found for ObjectInfo {expression.ObjectInfo} ({expression.ObjectType}, {expression.Num}) ({common?.Identifier ?? ""})", LogLevel.Error);
+				return null;
 			}
-			return stringBuilder.Append(exporter.ExportExpression(expression, eventBase));
+
+			expression.Num -= 80;
+			string? exported = exporter.ExportExpression(expression, eventBase);
+			expression.Num += 80;
+
+			return exported == null ? null : stringBuilder.Append(exported);
 		}
 
 		// Active/Backdrop specific
@@ -536,7 +532,7 @@ public class ExpressionConverter
 							return stringBuilder.Append($"({objectSelector}.Count() > 0 ? ((StringObject*)*({objectSelector}.begin()))->GetNumberOfCurrentParagraph() : 0)");
 					}
 				case 22: // Font Color
-					return stringBuilder.Append("0");
+					return stringBuilder.Append("CValue(0)");
 				case 81: // string$ (text content)
 					{
 						if (UseInstance(expression, eventBase))
@@ -561,48 +557,78 @@ public class ExpressionConverter
 			}
 		}
 
-		// if none of switch cases return than defaults to unimplemented
-		HandleUnimplemented(stringBuilder, expression, eventBase);
-		return stringBuilder;
+		return null;
 	}
 
-
-	private static void HandleUnimplemented(StringBuilder result, Expression expression, EventBase eventBase = null)
+	private static string? ConvertToken(Expression expression, EventBase eventBase)
 	{
+		if (expressionsLookup.TryGetValue(((ObjectType)expression.ObjectType, expression.Num), out var generator))
+			return generator(expression);
 
-		result.Append($"/* Expression not found: ({expression.ObjectType}, {expression.Num}) */");
-		Logger.Log($"No expresion match, ObjectType: {expression.ObjectType}, Num: {expression.Num}", LogLevel.Error);
+		StringBuilder? result = null;
+
+		if (expression.ObjectType == (int)ObjectType.System)
+			result = HandleSystemExpr(new StringBuilder(), expression, eventBase);
+		else if (expression.ObjectType > 0)
+			result = HandleRuntimeObjectExpr(new StringBuilder(), expression, eventBase);
+
+		if (result == null)
+			Logger.Log($"No expression match, ObjectType: {expression.ObjectType}, Num: {expression.Num}", LogLevel.Error);
+
+		return result?.ToString();
 	}
+
+	private static bool IsSystemToken(Expression expression, int num) => expression.ObjectType == (int)ObjectType.System && expression.Num == num;
+	private static bool IsComma(Expression expression) => IsSystemToken(expression, -3);
+	private static bool IsCloseParen(Expression expression) => IsSystemToken(expression, -2);
 
 	public static string ConvertExpression(ExpressionParameter expressions, EventBase eventBase = null)
 	{
-		StringBuilder result = new();
-		for (int i = 0; i < expressions.Items.Count; i++)
+		List<Expression> items = expressions.Items;
+		string?[] tokens = [.. items.Select(item => ConvertToken(item, eventBase))];
+
+		if (!tokens.Contains(null))
+			return string.Concat(tokens);
+
+		bool[] openParentheses = new bool[items.Count];
+		for (int i = 0; i < items.Count; i++)
 		{
-			Expression expression = expressions.Items[i];
+			if (tokens[i] != null)
+				openParentheses[i] = !IsComma(items[i]) && (tokens[i]!.TrimEnd().EndsWith('(') || tokens[i]!.TrimEnd().EndsWith(','));
+			else if (i + 1 < items.Count)
+				openParentheses[i] = items[i + 1].ObjectType != (int)ObjectType.Arithmetic && !IsComma(items[i + 1]) && !IsCloseParen(items[i + 1]);
+		}
 
-			if (expressionsLookup.TryGetValue(((ObjectType)expression.ObjectType, expression.Num), out var generator))
+		// check if there are any unmatched closing parentheses
+		int unmatched = items.Count(IsCloseParen) - openParentheses.Count(open => open);
+		for (int i = 0; i + 1 < items.Count && unmatched > 0; i++)
+		{
+			bool isMinus = items[i + 1].ObjectType == (int)ObjectType.Arithmetic && items[i + 1].Num == 4;
+			if (tokens[i] == null && !openParentheses[i] && (isMinus || IsCloseParen(items[i + 1])))
 			{
-				result.Append(generator(expression));
-				continue;
+				openParentheses[i] = true;
+				unmatched--;
 			}
+		}
 
-			switch ((ObjectType)expression.ObjectType)
+		// drop the entire expression
+		if (unmatched != 0)
+			return "CValue(0)";
+
+		StringBuilder result = new();
+		for (int i = 0; i < items.Count; i++)
+		{
+			result.Append(tokens[i] ?? $"CValue(0) /* Expression not found: ({items[i].ObjectType}, {items[i].Num}) */");
+
+			if (tokens[i] != null || !openParentheses[i])
+				continue;
+
+			int depth = 1;
+			while (depth > 0 && i + 1 < items.Count)
 			{
-				case ObjectType.System:
-					HandleSystemExpr(result, expression, eventBase); break; // for readablity sake, it is a seperate function
-
-				default:
-					if (expression.ObjectType > 0)
-					{
-						// Runtime Objects (Active, Text, Counter, etc.)
-						HandleRuntimeObjectExpr(result, expression, eventBase);
-					}
-					else
-					{
-						HandleUnimplemented(result, expression, eventBase);
-					}
-					break;
+				i++;
+				if (IsCloseParen(items[i])) depth--;
+				else if (openParentheses[i]) depth++;
 			}
 		}
 		return result.ToString();

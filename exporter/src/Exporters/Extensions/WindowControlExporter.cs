@@ -42,7 +42,7 @@ public class WindowControlExporter : ExtensionExporter
 		return result.ToString();
 	}
 
-	public override string ExportExpression(Expression expression, EventBase eventBase = null)
+	public override string? ExportExpression(Expression expression, EventBase eventBase = null)
 	{
 		string result;
 
@@ -55,8 +55,7 @@ public class WindowControlExporter : ExtensionExporter
 				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->GetFrameWinYSize()";
 				break;
 			default:
-				result = $"(/* Window Control expression {expression.Num} not implemented */";
-				break;
+				return null;
 		}
 
 		return result;

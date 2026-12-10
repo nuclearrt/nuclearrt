@@ -204,7 +204,7 @@ public class GlobalStoreXExporter : ExtensionExporter
 		return result.ToString();
 	}
 
-	public override string ExportExpression(Expression expression, EventBase eventBase = null)
+	public override string? ExportExpression(Expression expression, EventBase eventBase = null)
 	{
 		string result;
 
@@ -247,8 +247,7 @@ public class GlobalStoreXExporter : ExtensionExporter
 				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->GetShortBase()";
 				break;
 			default:
-				result = $"0 /* Global Store X expression {expression.Num} not implemented */";
-				break;
+				return null;
 		}
 
 		return result;

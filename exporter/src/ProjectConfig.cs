@@ -30,7 +30,7 @@ public class ProjectConfig
 
 		//pick from config or default to best guess
 		config.ExecutableName = Regex.Replace(Pick(config.ExecutableName, StringUtils.SanitizeObjectName(gameData.name)), @"[^A-Za-z0-9_.+-]", "_");
-		config.PackageName = Pick(config.PackageName, $"com.{StringUtils.SanitizeObjectName(gameData.author).ToLower().Replace("_", "")}.{StringUtils.SanitizeObjectName(gameData.name).ToLower().Replace("_", "")}");
+		config.PackageName = Pick(config.PackageName, $"com.{StringUtils.SanitizeDNSIdentifier(gameData.author).ToLower().Replace("_", "")}.{StringUtils.SanitizeDNSIdentifier(gameData.name).ToLower().Replace("_", "")}");
 		config.Version = Pick(config.Version, "1.0.0.0");
 
 		return config;

@@ -15,8 +15,8 @@ public:
 	Animations() = default;
 	Animations(std::shared_ptr<const std::vector<Sequence*>> sequences);
 
-	bool IsSequencePlaying(int sequence) const;
-	bool IsSequenceOver(int sequence) const;
+	bool IsSequencePlaying(const CValue& sequence) const;
+	bool IsSequenceOver(const CValue& sequence) const;
 	bool IsFacingDirectionMask(int directionMask) const;
 	bool IsFacingDirection(int directionIndex) const;
 	std::vector<unsigned int> GetImagesUsed() const;

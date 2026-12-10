@@ -19,6 +19,7 @@ public static class ExtensionExporterRegistry
 		new IniPlusPlusExporter(),
 		new EasingObjectExporter(),
 		new XBOXGamepadExporter(),
+		new JoypadExporter(),
 		new CrasherExporter(),
 		new ArrayExporter(),
 		new AdvCommentExporter(),
@@ -78,9 +79,9 @@ public abstract class ExtensionExporter
 		return $"// Extension action {ExtensionName}:{actionNum} not implemented";
 	}
 
-	public virtual string ExportExpression(Expression expression, EventBase eventBase = null)
+	public virtual string? ExportExpression(Expression expression, EventBase eventBase = null)
 	{
-		return $"0 /* Extension expression {ExtensionName}:{expression.Num} not implemented */";
+		return null;
 	}
 
 	public bool CanHandle(string extensionName)

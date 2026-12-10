@@ -49,11 +49,11 @@ public class CheckType
 		type = $"Application::Instance().GetBackend()->audio->FindSample({val})";
 		return type;
 	}
-	public static string CheckFile(EventBase eventBase)
+	public static string ResolveFilename(EventBase eventBase)
 	{
 		string val;
-		if (eventBase.Items[0].Loader is Filename)
-			val = $"\"{((Filename)eventBase.Items[0].Loader)}\"";
+		if (eventBase.Items[0].Loader is Filename filename)
+			val = $"CValue(\"{filename}\")";
 		else
 			val = $"{ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)}";
 		return val;
@@ -219,7 +219,7 @@ public class UnlockChannel : ActionBase
 	public override int Num { get; set; } = 30;
 	public override string Build(EventBase eventBase, ref string nextLabel, ref int orIndex, Dictionary<string, object>? parameters = null, string ifStatement = "if (")
 	{
-		return $"Application::Instance().GetBackend()->audio->LockChannel({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)}, {(eventBase.Num == 30 ? "false" : "true")});";
+		return $"Application::Instance().GetBackend()->audio->LockChannel({ConvertExpression(eventBase, 0)}, {(eventBase.Num == 30 ? "false" : "true")});";
 	}
 }
 public class LockChannel : UnlockChannel
@@ -296,7 +296,7 @@ public class PreloadSampleFile : ActionBase
 	public override int Num { get; set; } = 34;
 	public override string Build(EventBase eventBase, ref string nextLabel, ref int orIndex, Dictionary<string, object>? parameters = null, string ifStatement = "if (")
 	{
-		return $"Application::Instance().GetBackend()->audio->{(eventBase.Num == 34 ? "LoadSampleFile" : "DiscardSampleFile")}({CheckType.CheckFile(eventBase)});";
+		return $"Application::Instance().GetBackend()->audio->{(eventBase.Num == 34 ? "LoadSampleFile" : "DiscardSampleFile")}({CheckType.ResolveFilename(eventBase)});";
 	}
 }
 public class DiscardSampleFile : PreloadSampleFile
@@ -310,8 +310,8 @@ public class PlaySampleFileChannel : ActionBase
 	public override string Build(EventBase eventBase, ref string nextLabel, ref int orIndex, Dictionary<string, object>? parameters = null, string ifStatement = "if (")
 	{
 		StringBuilder result = new StringBuilder();
-		result.AppendLine($"Application::Instance().GetBackend()->audio->LoadSampleFile({CheckType.CheckFile(eventBase)});");
-		result.AppendLine($"Application::Instance().GetBackend()->audio->PlaySampleFile({CheckType.CheckFile(eventBase)}, {ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[1].Loader, eventBase)}, 1);");
+		result.AppendLine($"Application::Instance().GetBackend()->audio->LoadSampleFile({CheckType.ResolveFilename(eventBase)});");
+		result.AppendLine($"Application::Instance().GetBackend()->audio->PlaySampleFile({CheckType.ResolveFilename(eventBase)}, {ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[1].Loader, eventBase)}, 1);");
 		return result.ToString();
 	}
 }
@@ -322,8 +322,8 @@ public class PlaySampleFileChannelLoop : ActionBase
 	public override string Build(EventBase eventBase, ref string nextLabel, ref int orIndex, Dictionary<string, object>? parameters = null, string ifStatement = "if (")
 	{
 		StringBuilder result = new StringBuilder();
-		result.AppendLine($"Application::Instance().GetBackend()->audio->LoadSampleFile({CheckType.CheckFile(eventBase)});");
-		result.AppendLine($"Application::Instance().GetBackend()->audio->PlaySampleFile({CheckType.CheckFile(eventBase)}, {ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[1].Loader, eventBase)}, {ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[2].Loader, eventBase)});");
+		result.AppendLine($"Application::Instance().GetBackend()->audio->LoadSampleFile({CheckType.ResolveFilename(eventBase)});");
+		result.AppendLine($"Application::Instance().GetBackend()->audio->PlaySampleFile({CheckType.ResolveFilename(eventBase)}, {ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[1].Loader, eventBase)}, {ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[2].Loader, eventBase)});");
 		return result.ToString();
 	}
 }

@@ -19,7 +19,7 @@ AppPublisher={#MyAppPublisher}
 AppPublisherURL={#MyAppURL}
 AppSupportURL={#MyAppURL}
 AppUpdatesURL={#MyAppURL}
-DefaultDirName=C:\Program Files (x86)\Steam\steamapps\common\Clickteam Fusion 2.5
+DefaultDirName={code:GetDefaultDir}
 DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 ArchitecturesAllowed=x64compatible
@@ -31,6 +31,23 @@ OutputBaseFilename=nuclearrt_{#MyAppVersion}_installer
 SolidCompression=yes
 Compression=lzma2/ultra64
 WizardStyle=dynamic
+
+[Code]
+function GetDefaultDir(Param: string): string;
+var
+  RegPath: string;
+begin
+  Result := ExpandConstant('C:\Program Files (x86)\Steam\steamapps\common\Clickteam Fusion 2.5');
+
+  if RegQueryStringValue(
+       HKLM,
+       'SOFTWARE\WOW6432Node\Clickteam\Fusion 2.5\Settings',
+       'installpath',
+       RegPath) and (RegPath <> '') then
+  begin
+    Result := RegPath;
+  end;
+end;
 
 
 [Types]

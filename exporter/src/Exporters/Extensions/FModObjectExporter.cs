@@ -45,7 +45,7 @@ public class FModObjectExporter : ExtensionExporter
 		return result.ToString();
 	}
 
-	public override string ExportExpression(Expression expression, EventBase eventBase = null)
+	public override string? ExportExpression(Expression expression, EventBase eventBase = null)
 	{
 		string result;
 
@@ -55,8 +55,7 @@ public class FModObjectExporter : ExtensionExporter
 				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->FloatModulus(";
 				break;
 			default:
-				result = $"(/* FMod object expression {expression.Num} not implemented */";
-				break;
+				return null;
 		}
 
 		return result;

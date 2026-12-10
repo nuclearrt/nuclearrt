@@ -249,25 +249,25 @@ void SDL3AudioBackend::UnloadSound(int id) {
 	soundCache.erase(it);
 }
 
-bool SDL3AudioBackend::LoadSampleFile(std::string path) {
+bool SDL3AudioBackend::LoadSampleFile(const CValue& path) {
 	AudioStreamLock lock(masterStream);
-	backend->GetPlatform()->Log("Loading Sample File : " + path);
-	std::filesystem::path fullPath = path;
+	backend->GetPlatform()->Log("Loading Sample File : " + path.GetStringValue());
+	std::filesystem::path fullPath = path.GetStringValue();
 	std::string type = fullPath.extension().string();
 	SampleFile sampleFile;
 	if (type == ".wav") {
-		if (!SDL_LoadWAV(path.c_str(), &sampleFile.spec, &sampleFile.data, &sampleFile.data_len)) {
+		if (!SDL_LoadWAV(path.GetStringValue().c_str(), &sampleFile.spec, &sampleFile.data, &sampleFile.data_len)) {
 			backend->GetPlatform()->Log("Failed to load WAV file : " + std::string(SDL_GetError()));
 			return false;
 		}
-		backend->GetPlatform()->Log("Loaded WAV Sample File : " + path);
+		backend->GetPlatform()->Log("Loaded WAV Sample File : " + path.GetStringValue());
 	}
 	else if (type == ".ogg") {
 		int channels, samplerate;
 		short* output = nullptr;
-		int numSamples = stb_vorbis_decode_filename(path.c_str(), &channels, &samplerate, &output);
+		int numSamples = stb_vorbis_decode_filename(path.GetStringValue().c_str(), &channels, &samplerate, &output);
 		if (numSamples <= 0 || !output) {
-			backend->GetPlatform()->Log("Failed to load OGG file : " + path);
+			backend->GetPlatform()->Log("Failed to load OGG file : " + path.GetStringValue());
 			return false;
 		}
 		int totalSamples = numSamples * channels;
@@ -278,11 +278,11 @@ bool SDL3AudioBackend::LoadSampleFile(std::string path) {
 		sampleFile.spec.format = SDL_AUDIO_S16;
 		sampleFile.spec.channels = channels;
 		free(output);
-		backend->GetPlatform()->Log("Loaded OGG file : " + path);
+		backend->GetPlatform()->Log("Loaded OGG file : " + path.GetStringValue());
 	}
 	else if (type == ".mp3") {
 		drmp3 mp3;
-		if (!drmp3_init_file(&mp3, path.c_str(), NULL)) {
+		if (!drmp3_init_file(&mp3, path.GetStringValue().c_str(), NULL)) {
 			backend->platform->Log("Couldn't find MP3 file");
 			return false;
 		}
@@ -311,7 +311,7 @@ bool SDL3AudioBackend::LoadSampleFile(std::string path) {
 		backend->GetPlatform()->Log("Audio File" + type + "not supported.");
 		return false;
 	}
-	sampleFile.pathName = path;
+	sampleFile.pathName = path.GetStringValue();
 	sampleFiles.emplace(sampleFile.pathName, sampleFile);
 	return true;
 }
@@ -379,40 +379,42 @@ void SDL3AudioBackend::PlaySample(int id, int channel, int loops, int freq, bool
 	//backend->GetPlatform()->Log("Sample ID " + std::to_string(id) + " is now playing at channel " + std::to_string(channel) + ".");
 }
 
-void SDL3AudioBackend::PlaySampleFile(std::string path, int channel, int loops) {
+void SDL3AudioBackend::PlaySampleFile(const CValue& path, const CValue& channel, const CValue& loops) {
 	AudioStreamLock lock(masterStream);
-	auto it = sampleFiles.find(path);
+	auto it = sampleFiles.find(path.GetStringValue());
 	if (it == sampleFiles.end()) {
 		backend->GetPlatform()->Log("Can't find sample path.");
 		return;
 	}
 	SampleFile& sampleFile = it->second;
-	if (channels[channel].stream || channels[channel].data || channels[channel].lock || channels[channel].uninterruptable) return;
-	StopSample(channel, true);
-	channels[channel].data = (Uint8*)SDL_malloc(sampleFile.data_len);
-	SDL_memcpy(channels[channel].data, sampleFile.data, sampleFile.data_len);
-	channels[channel].data_len = sampleFile.data_len;
-	channels[channel].spec = sampleFile.spec;
 
-	channels[channel].stream = SDL_CreateAudioStream(&channels[channel].spec, &spec);
-	channels[channel].loop = (loops <= 0);
-	channels[channel].position = 0;
-	channels[channel].pause = false;
-	channels[channel].name = sampleFile.pathName;
-	channels[channel].uninterruptable = false;
-	if (channels[channel].loop) SDL_PutAudioStreamData(channels[channel].stream, channels[channel].data, channels[channel].data_len);
+	int channelIndex = channel.GetIntValue();
+	if (channels[channelIndex].stream || channels[channelIndex].data || channels[channelIndex].lock || channels[channelIndex].uninterruptable) return;
+	StopSample(channelIndex, true);
+	channels[channelIndex].data = (Uint8*)SDL_malloc(sampleFile.data_len);
+	SDL_memcpy(channels[channelIndex].data, sampleFile.data, sampleFile.data_len);
+	channels[channelIndex].data_len = sampleFile.data_len;
+	channels[channelIndex].spec = sampleFile.spec;
+
+	channels[channelIndex].stream = SDL_CreateAudioStream(&channels[channelIndex].spec, &spec);
+	channels[channelIndex].loop = (loops.GetIntValue() <= 0);
+	channels[channelIndex].position = 0;
+	channels[channelIndex].pause = false;
+	channels[channelIndex].name = sampleFile.pathName;
+	channels[channelIndex].uninterruptable = false;
+	if (channels[channelIndex].loop) SDL_PutAudioStreamData(channels[channelIndex].stream, channels[channelIndex].data, channels[channelIndex].data_len);
 	else {
-		for (int i = 1; i <= loops; i++) {
-			SDL_PutAudioStreamData(channels[channel].stream, channels[channel].data, channels[channel].data_len);
+		for (int i = 1; i <= loops.GetIntValue(); i++) {
+			SDL_PutAudioStreamData(channels[channelIndex].stream, channels[channelIndex].data, channels[channelIndex].data_len);
 		}
 	}
-	SetSampleVolume(mainVol, channel, true);
+	SetSampleVolume(mainVol, channelIndex, true);
 	DiscardSampleFile(path);
 }
 
-void SDL3AudioBackend::DiscardSampleFile(std::string path) {
+void SDL3AudioBackend::DiscardSampleFile(const CValue& path) {
 	AudioStreamLock lock(masterStream);
-	auto it = sampleFiles.find(path);
+	auto it = sampleFiles.find(path.GetStringValue());
 	if (it == sampleFiles.end()) {
 		backend->GetPlatform()->Log("Can't find sample path.");
 		return;
@@ -626,10 +628,10 @@ CValue SDL3AudioBackend::GetChannelName(CValue channel) {
 	return CValue(channels[channel.GetIntValue()].name);
 }
 
-void SDL3AudioBackend::LockChannel(int channel, bool unlock) {
+void SDL3AudioBackend::LockChannel(const CValue& channel, bool unlock) {
 	AudioStreamLock lock(masterStream);
-	if (channel < 0 || channel >= SDL_arraysize(channels)) return;
-	channels[channel].lock = !unlock;
+	if (channel.GetIntValue() < 0 || channel.GetIntValue() >= SDL_arraysize(channels)) return;
+	channels[channel.GetIntValue()].lock = !unlock;
 }
 
 CValue SDL3AudioBackend::GetSampleDuration(int id, bool channel) {
