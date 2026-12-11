@@ -17,7 +17,10 @@ void Movement::LookAtObject(ObjectInstance* targetObject, int xOffset, int yOffs
 
 	movementDirection = static_cast<int>((angleDeg / 360.0) * 32.0 + 0.5) % 32;
 
-	static_cast<Active*>(Instance)->animations.SetCurrentDirection(movementDirection);
+
+	if (!((Active*)Instance)->AutomaticRotation ) {
+		static_cast<Active*>(Instance)->animations.SetCurrentDirection(movementDirection);
+	}
 }
 
 void Movement::LookAtPoint(int x, int y) {
@@ -28,5 +31,7 @@ void Movement::LookAtPoint(int x, int y) {
 
 	movementDirection = static_cast<int>((angleDeg / 360.0) * 32.0 + 0.5) % 32;
 
-	static_cast<Active*>(Instance)->animations.SetCurrentDirection(movementDirection);
+	if (!((Active*)Instance)->AutomaticRotation ) {
+		static_cast<Active*>(Instance)->animations.SetCurrentDirection(movementDirection);
+	}
 }
