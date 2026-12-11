@@ -170,9 +170,9 @@ float SDL2PlatformBackend::GetTimeDelta()
     return delta;
 }
 
-void SDL2PlatformBackend::Delay(unsigned int ms)
+void SDL2PlatformBackend::Delay(uint64_t ns)
 {
-    SDL_Delay(ms);
+    SDL_Delay(static_cast<unsigned int>(ns / 1000000));
 }
 
 void SDL2PlatformBackend::SetWindowTitle(const std::string& title)

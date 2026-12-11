@@ -85,9 +85,9 @@ float SDL3PlatformBackend::GetTimeDelta()
 	return delta;
 }
 
-void SDL3PlatformBackend::Delay(unsigned int ms)
+void SDL3PlatformBackend::Delay(uint64_t ns)
 {
-	SDL_Delay(ms);
+	SDL_DelayNS(ns);
 }
 
 std::string SDL3PlatformBackend::GetPlatformName()

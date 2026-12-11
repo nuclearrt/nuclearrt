@@ -8,6 +8,7 @@
 #include <functional>
 #include <algorithm>
 #include <type_traits>
+#include <chrono>
 
 #include "AppData.h"
 #include "Backend.h"
@@ -81,7 +82,9 @@ private:
 	int newFrameIndex;
 	void RunState();
 
-	unsigned int frameTime;
+	std::chrono::steady_clock::time_point lastFrameStart;
+	bool hasLastFrameStart = false;
+	int currentFPS = 0;
 
 	// frame transitions
 	std::unique_ptr<Transition> transition;

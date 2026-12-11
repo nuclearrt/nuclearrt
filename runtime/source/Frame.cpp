@@ -31,6 +31,10 @@ void Frame::Update()
 	updateCount++;
 	
 	float deltaTime = Application::Instance().GetBackend()->platform->GetTimeDelta();
+
+	if (updateCount == 1)
+		deltaTime = 0.0f;
+	
 	GameTimer.Update(deltaTime);
 	scrollDirty = false;
 

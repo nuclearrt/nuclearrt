@@ -26,7 +26,7 @@ public:
 
 	virtual unsigned int GetTicks() { return 0; }
 	virtual float GetTimeDelta() { return 0.0f; }
-	virtual void Delay(unsigned int ms) {}
+	virtual void Delay(uint64_t ns) {}
 
 	virtual void SetWindowTitle(const std::string& title) {}
 	virtual void SetFullscreen(bool fullscreen) {}

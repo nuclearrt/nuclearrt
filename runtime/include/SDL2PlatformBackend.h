@@ -19,7 +19,7 @@ public:
 
 	unsigned int GetTicks() override;
 	float GetTimeDelta() override;
-	void Delay(unsigned int ms) override;
+	void Delay(uint64_t ns) override;
 
 	std::string GetPlatformName() override;
 	std::string GetAssetsDirectory() override;

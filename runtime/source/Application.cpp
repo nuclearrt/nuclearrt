@@ -28,6 +28,7 @@ void Application::Initialize()
 	appData = new AppData();
 	appData->Initialize();
 	std::cout << "Initialized AppData" << std::endl;
+	currentFPS = appData->GetTargetFPS();
 
 	#ifdef NUCLEAR_BACKEND_SDL3
 		backend = new SDL3Backend();
@@ -107,13 +108,20 @@ void Application::SetTargetFPS(int fps)
 
 int Application::GetCurrentFPS() const
 {
-	const auto elapsedMs = backend->platform->GetTicks() - frameTime;
-	return static_cast<int>(1000.0 / MathHelper::GetSafeDivision() / elapsedMs);
+	return currentFPS;
 }
 
 void Application::Loop()
 {
-	frameTime = backend->platform->GetTicks();
+	auto now = std::chrono::steady_clock::now();
+	if (hasLastFrameStart)
+	{
+		double seconds = std::chrono::duration<double>(now - lastFrameStart).count();
+		if (seconds > 0.0)
+			currentFPS = static_cast<int>(1.0 / seconds);
+	}
+	lastFrameStart = now;
+	hasLastFrameStart = true;
 
 	Update();
 	Draw();
@@ -125,22 +133,22 @@ void Application::Run()
 	emscripten_set_main_loop([]() { Application::Instance().Loop(); }, appData->GetTargetFPS(), 1);
 #else
 	double timeLeft = 0.0;
-	unsigned int lastTicks = backend->platform->GetTicks();
+	auto lastTime = std::chrono::steady_clock::now();
 
 	while (!backend->platform->ShouldQuit())
 	{
 		Loop();
 
-		double targetFrameTime = 1000.0 / appData->GetTargetFPS();
-		unsigned int ticks = backend->platform->GetTicks();
-		timeLeft += targetFrameTime - (ticks - lastTicks);
-		lastTicks = ticks;
+		double targetFrameTime = 1.0 / appData->GetTargetFPS();
+		auto now = std::chrono::steady_clock::now();
+		timeLeft += targetFrameTime - std::chrono::duration<double>(now - lastTime).count();
+		lastTime = now;
 
 		timeLeft = std::max(timeLeft, -targetFrameTime);
 
-		if (timeLeft >= 1.0)
+		if (timeLeft > 0.0)
 		{
-			backend->platform->Delay(static_cast<unsigned int>(timeLeft));
+			backend->platform->Delay(static_cast<uint64_t>(timeLeft * 1e9));
 		}
 
 		if ((currentState == GameState::EndApplication && transition == nullptr && fadeOutCompleted) || currentFrame == nullptr)
