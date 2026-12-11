@@ -15,48 +15,15 @@ public class Compiler
 			DirectoryInfo buildDir = new DirectoryInfo(Path.Combine(outputPath.FullName, "build", "windows"));
 			buildDir.Create();
 
-			Logger.Log($"Running CMake to generate the project files...");
 			string buildTypeArg = IsToolchainComponentInstalled("Ninja") ? "" : " -DCMAKE_BUILD_TYPE=" + config;
-			int cmakeExitCode = RunProcess(GetCMakeExecutablePath(), GetToolchainConfig() + buildTypeArg + " ../..", buildDir.FullName);
-
-			if (cmakeExitCode != 0)
-			{
-				Logger.Log($"CMake failed with exit code {cmakeExitCode}", LogLevel.Error);
-				throw new Exception("CMake failed to generate the project files");
-			}
-
-			Logger.Log($"Building...");
-			int buildExitCode = RunProcess(GetCMakeExecutablePath(), "--build . --parallel --config " + config, buildDir.FullName);
-
-			if (buildExitCode != 0)
-			{
-				Logger.Log($"Build failed with exit code {buildExitCode}", LogLevel.Error);
-				throw new Exception("Build failed");
-			}
-
+			ConfigureAndBuild(buildDir, GetCMakeExecutablePath(), GetToolchainConfig() + buildTypeArg + " ../..", config);
 		}
 		else if (buildType == BuildType.Web)
 		{
 			DirectoryInfo buildDir = new DirectoryInfo(Path.Combine(outputPath.FullName, "build", "web"));
 			buildDir.Create();
 
-			Logger.Log($"Running emcmake cmake to generate the project files...");
-			int cmakeExitCode = RunProcess(GetEmsdkEmcmakeExecutablePath(), GetCMakeExecutablePath() + " ../.. " + GetToolchainConfig(true), buildDir.FullName);
-
-			if (cmakeExitCode != 0)
-			{
-				Logger.Log($"CMake failed with exit code {cmakeExitCode}", LogLevel.Error);
-				throw new Exception("CMake failed to generate the project files");
-			}
-
-			Logger.Log($"Building...");
-			int buildExitCode = RunProcess(GetCMakeExecutablePath(), "--build . --parallel --config Release", buildDir.FullName);
-
-			if (buildExitCode != 0)
-			{
-				Logger.Log($"Build failed with exit code {buildExitCode}", LogLevel.Error);
-				throw new Exception("Build failed");
-			}
+			ConfigureAndBuild(buildDir, GetEmsdkEmcmakeExecutablePath(), GetCMakeExecutablePath() + " ../.. " + GetToolchainConfig(true), "Release");
 		}
 		else if (buildType == BuildType.Switch)
 		{
@@ -72,6 +39,49 @@ public class Compiler
 				throw new Exception("WSL failed to generate the project files");
 			}
 		}
+	}
+
+	// only rerun configure if the build dir has no cache or the configure command changed
+	static void ConfigureAndBuild(DirectoryInfo buildDir, string configureExe, string configureArgs, string config)
+	{
+		string stampPath = Path.Combine(buildDir.FullName, "nuclearrt-configure.stamp");
+		string configureCommand = configureExe + " " + configureArgs;
+
+		bool configured = File.Exists(Path.Combine(buildDir.FullName, "CMakeCache.txt")) && File.Exists(stampPath) && File.ReadAllText(stampPath) == configureCommand;
+
+		if (!configured)
+		{
+			Configure(buildDir, configureExe, configureArgs, stampPath, configureCommand);
+		}
+		else
+		{
+			Logger.Log("Build directory already configured, skipping CMake configure");
+		}
+
+		Logger.Log($"Building...");
+		int buildExitCode = RunProcess(GetCMakeExecutablePath(), "--build . --parallel --config " + config, buildDir.FullName);
+
+		if (buildExitCode != 0)
+		{
+			Logger.Log($"Build failed with exit code {buildExitCode}", LogLevel.Error);
+			throw new Exception("Build failed");
+		}
+	}
+
+	static void Configure(DirectoryInfo buildDir, string configureExe, string configureArgs, string stampPath, string configureCommand)
+	{
+		File.Delete(stampPath);
+
+		Logger.Log($"Running CMake to generate the project files...");
+		int cmakeExitCode = RunProcess(configureExe, configureArgs, buildDir.FullName);
+
+		if (cmakeExitCode != 0)
+		{
+			Logger.Log($"CMake failed with exit code {cmakeExitCode}", LogLevel.Error);
+			throw new Exception("CMake failed to generate the project files");
+		}
+
+		File.WriteAllText(stampPath, configureCommand);
 	}
 
 	static string ToWslPath(string windowsPath)

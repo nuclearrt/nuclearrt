@@ -30,12 +30,13 @@ endif()
 include(cmake/platform_setup.cmake)
 
 include(FetchContent)
+set(FETCHCONTENT_UPDATES_DISCONNECTED ON CACHE BOOL "" FORCE)
 function(include_dependency libName gitURL gitTag)
     # setup the declare
     FetchContent_Declare(${libName}
             GIT_REPOSITORY ${gitURL}
             GIT_TAG        ${gitTag}
-            GIT_SHALLOW    FALSE
+            GIT_SHALLOW    TRUE
             GIT_PROGRESS   TRUE
     )
 
@@ -51,8 +52,8 @@ endif()
 include(cmake/debug.cmake)
 
 include_directories(${CMAKE_CURRENT_SOURCE_DIR}/include)
-file(GLOB_RECURSE SOURCES "${CMAKE_CURRENT_SOURCE_DIR}/source/*.cpp")
-file(GLOB_RECURSE HEADERS "${CMAKE_CURRENT_SOURCE_DIR}/include/*.h")
+file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/source/*.cpp")
+file(GLOB_RECURSE HEADERS CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/include/*.h")
 
 # Create executable
 if(PLATFORM_MACOS OR PLATFORM_IOS)
