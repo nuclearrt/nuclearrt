@@ -1,5 +1,6 @@
 using System.Reflection;
 using System.Text;
+using CTFAK.CCN;
 using CTFAK.CCN.Chunks.Frame;
 using CTFAK.CCN.Chunks.Objects;
 using CTFAK.MFA;
@@ -145,7 +146,14 @@ public class EventProcessor
 
 				if (acBaseType == null)
 				{
-					result.AppendLine($"//Condition ({condition.ObjectType}, {condition.Num}) not found");
+					var frameObject = ExpressionConverter.GetObject(condition.ObjectInfo, condition.ObjectType);
+					string friendlyObjectType = Enum.GetName(typeof(Constants.ObjectType), condition.ObjectType) ?? "Unknown";
+
+					string logMessage = $"Condition not found for {friendlyObjectType}: \"{frameObject.Item2}\" (OI: {frameObject.Item1}, Type: {condition.ObjectType}, Num: {condition.Num})";
+
+					Logger.Log(logMessage, LogLevel.Error);
+
+					result.AppendLine($"// {logMessage}");
 					result.AppendLine($"goto {nextLabel};");
 					continue;
 				}
@@ -208,7 +216,15 @@ public class EventProcessor
 
 				if (acBaseType == null)
 				{
-					result.AppendLine($"//Action ({action.ObjectType}, {action.Num}) not found");
+					var frameObject = ExpressionConverter.GetObject(action.ObjectInfo, action.ObjectType);
+
+					string friendlyObjectType = Enum.GetName(typeof(Constants.ObjectType), action.ObjectType) ?? "Unknown";
+
+					string logMessage = $"Action not found for {friendlyObjectType}: \"{frameObject.Item2}\" (OI: {frameObject.Item1}, Type: {action.ObjectType}, Num: {action.Num})";
+
+					Logger.Log(logMessage, LogLevel.Error);
+					result.AppendLine($"// {logMessage}");
+
 					continue;
 				}
 

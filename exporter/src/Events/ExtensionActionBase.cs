@@ -8,7 +8,11 @@ public class ExtensionActionBase : ActionBase
 		var exporter = ExtensionExporterRegistry.GetExporterByObjectInfo(eventBase.ObjectInfo, (int)parameters["frameIndex"]);
 		if (exporter == null)
 		{
-			return $"// Extension exporter not found for ObjectInfo {eventBase.ObjectInfo}";
+			var objectInfoName = ExpressionConverter.GetObject(eventBase.ObjectInfo, eventBase.ObjectType).Item2;
+
+			string logMessage = $"Action not found for unknown extension object: \"{objectInfoName}\" (OI: {eventBase.ObjectInfo}, Type: {eventBase.ObjectType}, Num: {eventBase.Num})";
+			Logger.Log(logMessage, LogLevel.Error);
+			return $"// {logMessage}";
 		}
 
 		return exporter.ExportAction(eventBase, eventBase.Num - 80, ref nextLabel, ref orIndex, parameters);

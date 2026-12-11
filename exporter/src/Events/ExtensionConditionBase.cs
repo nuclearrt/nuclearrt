@@ -10,9 +10,17 @@ public class ExtensionConditionBase : ConditionBase
 		if (exporter == null)
 		{
 			StringBuilder result = new();
-			result.AppendLine($"//Exporter not found for ObjectInfo {eventBase.ObjectInfo} in condition ({eventBase.ObjectType}, {eventBase.Num})");
+
+			var objectInfoName = ExpressionConverter.GetObject(eventBase.ObjectInfo, eventBase.ObjectType).Item2;
+
+			string logMessage = $"Condition not found for unknown extension object: \"{objectInfoName}\" (OI: {eventBase.ObjectInfo}, Type: {eventBase.ObjectType}, Num: {eventBase.Num})";
+
+			Logger.Log(logMessage, LogLevel.Error);
+
+			result.AppendLine(logMessage);
 			result.AppendLine($"goto {nextLabel};");
-			return result.ToString();
+
+			return $"// {result}";
 		}
 
 		return exporter.ExportCondition(eventBase, Math.Abs(eventBase.Num) - 80, ref nextLabel, ref orIndex, parameters, ifStatement);

@@ -351,8 +351,10 @@ public class ExpressionConverter
 			var exporter = ExtensionExporterRegistry.GetExporterByObjectInfo(expression.ObjectInfo, Exporter.Instance.CurrentFrame);
 			if (exporter == null)
 			{
-				ObjectCommon? common = Exporter.Instance.GameData.frameitems.GetValueOrDefault(GetObject(expression.ObjectInfo, Exporter.Instance.CurrentFrame).Item1)?.properties as ObjectCommon;
-				Logger.Log($"Extension exporter not found for ObjectInfo {expression.ObjectInfo} ({expression.ObjectType}, {expression.Num}) ({common?.Identifier ?? ""})", LogLevel.Error);
+				var objectInfoName = GetObject(expression.ObjectInfo, expression.ObjectType).Item2;
+				var common = Exporter.Instance.GameData.frameitems.GetValueOrDefault(GetObject(expression.ObjectInfo, Exporter.Instance.CurrentFrame).Item1)?.properties as ObjectCommon;
+
+				Logger.Log($"Expression not found for unknown extension object: \"{objectInfoName}\" ({common?.Identifier ?? ""}) (OI: {expression.ObjectInfo}, Type: {expression.ObjectType})", LogLevel.Error);
 				return null;
 			}
 
