@@ -55,6 +55,9 @@ public:
 	void SetTargetFPS(int fps);
 	int GetCurrentFPS() const;
 
+	bool IsFrameEnding() const { return frameEnding; }
+	bool IsEnding() const { return ending; }
+
 	bool IsTransitionRunning() const { return transition != nullptr || pendingFadeIn; }
 
 	CValue Random(CValue max);
@@ -79,6 +82,10 @@ private:
 	void ResetGlobalData();
 
 	GameState currentState;
+	bool frameEnding = false;
+	bool ending = false;
+	void TriggerEndOfFrame();
+	void TriggerEndOfApplication();
 	int newFrameIndex;
 	void RunState();
 

@@ -156,6 +156,9 @@ void Application::Run()
 			break;
 		}
 	}
+
+	TriggerEndOfFrame();
+	TriggerEndOfApplication();
 #endif
 
 	Shutdown();
@@ -243,6 +246,12 @@ void Application::LoadFrame(int frameIndex, bool saveGlobalData)
 		}
 	}
 
+	// going past the last frame ends the application
+	if (frameIndex >= FrameFactory::GetFrameCount())
+	{
+		TriggerEndOfApplication();
+	}
+
 	currentFrame = FrameFactory::CreateFrame(frameIndex);
 
 	if (currentFrame == nullptr)
@@ -251,6 +260,7 @@ void Application::LoadFrame(int frameIndex, bool saveGlobalData)
 		return;
 	}
 
+	frameEnding = false;
 	currentFrame->Initialize();
 	
 	// apply global object data to new frame
@@ -522,8 +532,35 @@ bool Application::UpdateTransition()
 	return false;
 }
 
+void Application::TriggerEndOfFrame()
+{
+	if (frameEnding || currentFrame == nullptr)
+		return;
+
+	frameEnding = true;
+	currentFrame->GenerateEvent(-3, -2);
+}
+
+void Application::TriggerEndOfApplication()
+{
+	if (ending || currentFrame == nullptr)
+		return;
+
+	ending = true;
+	currentFrame->GenerateEvent(-3, -4);
+}
+
 void Application::RunState()
 {
+	if (currentState != GameState::Running && currentState != GameState::StartOfFrame)
+		TriggerEndOfFrame();
+
+	if (currentState == GameState::EndApplication && !ending)
+	{
+		TriggerEndOfApplication();
+		currentState = GameState::EndApplication;
+	}
+
 	bool changesFrame = currentState != GameState::Running && currentState != GameState::StartOfFrame;
 	if (changesFrame && currentFrame != nullptr && !fadeOutCompleted)
 	{
