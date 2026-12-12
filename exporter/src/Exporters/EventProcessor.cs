@@ -165,6 +165,7 @@ public class EventProcessor
 					{ "eventBaseName", idName }, // used for labels
 					{ "frameIndex", frameIndex },
 					{ "eventGroup", evt },
+					{ "groupIds", GetEnclosingGroupIds(_exporter.GameData.Frames[frameIndex].events.Items, j) },
 					{ "numOfOrs", numberOfOrConditions },
 					{ "negatedIfStatement", (condition.OtherFlags & 1) == 0 ? "if (" : "if (!" },
 					{ "inheritedSelectors", inheritedSelectors }
@@ -482,6 +483,35 @@ public class EventProcessor
 		return false;
 	}
 
+	bool DoesEventHaveGroupActivation(EventGroup evtGroup)
+	{
+		foreach (var condition in evtGroup.Conditions)
+		{
+			if (new OnGroupActivationCondition().Equals(condition)) return true;
+		}
+
+		return false;
+	}
+
+	// ids of every group containing the event, innermost first (empty if it isn't in a group)
+	public static List<int> GetEnclosingGroupIds(List<EventGroup> items, int eventIndex)
+	{
+		var result = new List<int>();
+		int depth = 0;
+		for (int i = eventIndex - 1; i >= 0; i--)
+		{
+			if (items[i].Conditions.Count == 0) continue;
+			if (new GroupEndCondition().Equals(items[i].Conditions[0])) depth++;
+			else if (new GroupStartCondition().Equals(items[i].Conditions[0]))
+			{
+				if (depth == 0) result.Add((items[i].Conditions[0].Items[0].Loader as Group).Id);
+				else depth--;
+			}
+		}
+
+		return result;
+	}
+
 	int NumberOfOrConditions(EventGroup evtGroup)
 	{
 		int count = 0;
@@ -657,6 +687,11 @@ public class EventProcessor
 			{
 				string idName = GetEventBaseName(evt);
 				result.AppendLine($"bool {idName}_run_once = false;");
+			}
+			if (DoesEventHaveGroupActivation(evt))
+			{
+				string idName = GetEventBaseName(evt);
+				result.AppendLine($"unsigned int {idName}_group_activation = 0;");
 			}
 		}
 

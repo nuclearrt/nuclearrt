@@ -58,8 +58,17 @@ public:
 	void SetGroupActive(unsigned int groupId, bool active) {
 		if (groupId >= ActiveGroups.size()) {
 			ActiveGroups.resize(groupId + 1, false);
+			GroupActivationCounts.resize(groupId + 1, 0);
 		}
+		if (active && !ActiveGroups[groupId]) GroupActivationCounts[groupId]++;
 		ActiveGroups[groupId] = active;
+	}
+
+	unsigned int GetGroupActivationCount(unsigned int groupId) {
+		if (groupId < GroupActivationCounts.size()) {
+			return GroupActivationCounts[groupId];
+		}
+		return 0;
 	}
 
 	virtual void Initialize();
@@ -397,6 +406,7 @@ private:
 
 	std::vector<unsigned int> instancesMarkedForDeletion;
 	std::vector<bool> ActiveGroups;
+	std::vector<unsigned int> GroupActivationCounts;
 	std::unordered_map<std::string, LoopState> activeLoops;
 
 	int scrollX = 0;
