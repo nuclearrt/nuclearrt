@@ -9,29 +9,11 @@ using CTFAK.MMFParser.EXE.Loaders.Events.Expressions;
 
 public static class ExtensionExporterRegistry
 {
-	private static readonly List<ExtensionExporter> exporters =
-	[
-		new ButtonObjectExporter(),
-		new IniExporter(),
-		new LayerObjectExporter(),
-		new GlobalStoreXExporter(),
-		new PerspectiveExporter(),
-		new IniPlusPlusExporter(),
-		new EasingObjectExporter(),
-		new XBOXGamepadExporter(),
-		new JoypadExporter(),
-		new CrasherExporter(),
-		new ArrayExporter(),
-		new AdvCommentExporter(),
-		new commentorExporter(),
-		new FModObjectExporter(),
-		new IntegerSplitExporter(),
-		new SecToHMSExporter(),
-		new KcRuntimeExporter(),
-		new storefloatExporter(),
-		new WindowControlExporter(),
-		new NuclearRTObjectExporter(),
-	];
+	private static readonly List<ExtensionExporter> exporters = typeof(ExtensionExporter).Assembly
+		.GetTypes()
+		.Where(t => t.IsSubclassOf(typeof(ExtensionExporter)) && !t.IsAbstract)
+		.Select(t => (ExtensionExporter)Activator.CreateInstance(t)!)
+		.ToList();
 
 	public static ExtensionExporter GetExporter(string extensionName)
 	{
