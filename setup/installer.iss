@@ -73,6 +73,14 @@ Root: HKLM; Subkey: "Software\shishkabob\NuclearRT\Toolchain"; ValueType: dword;
 
 Root: HKLM; Subkey: "Software\shishkabob\NuclearRT\Toolchain"; Flags: uninsdeletekeyifempty
 
+[InstallDelete]
+; remove prebuilt dependencies from an older install
+Type: filesandordirs; Name: "{app}\Data\Runtime\NuclearRT\toolchain\prebuilt"
+
+[UninstallDelete]
+; deps are in toolchain if user installs something from the toolchain except zig
+Type: filesandordirs; Name: "{app}\Data\Runtime\NuclearRT\toolchain\deps"
+
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
 
@@ -95,3 +103,7 @@ Source: "toolchain\ninja\ninja.exe"; DestDir: "{app}/Data/Runtime/NuclearRT/tool
 
 ; Emscripten
 Source: "toolchain\emsdk\*"; DestDir: "{app}/Data/Runtime/NuclearRT/toolchain/emsdk"; Components: toolchain\emsdk; Flags: ignoreversion recursesubdirs createallsubdirs
+
+; Prebuilt SDL3 dependencies
+Source: "toolchain\prebuilt\windows\*"; DestDir: "{app}/Data/Runtime/NuclearRT/toolchain/prebuilt/windows"; Components: toolchain\zig; Flags: ignoreversion recursesubdirs createallsubdirs
+Source: "toolchain\prebuilt\web\*"; DestDir: "{app}/Data/Runtime/NuclearRT/toolchain/prebuilt/web"; Components: toolchain\emsdk; Flags: ignoreversion recursesubdirs createallsubdirs

@@ -29,19 +29,7 @@ endif()
 
 include(cmake/platform_setup.cmake)
 
-include(FetchContent)
-set(FETCHCONTENT_UPDATES_DISCONNECTED ON CACHE BOOL "" FORCE)
-function(include_dependency libName gitURL gitTag)
-    # setup the declare
-    FetchContent_Declare(${libName}
-            GIT_REPOSITORY ${gitURL}
-            GIT_TAG        ${gitTag}
-            GIT_SHALLOW    TRUE
-            GIT_PROGRESS   TRUE
-    )
-
-    FetchContent_MakeAvailable(${libName})
-endfunction()
+include(cmake/dependencies.cmake)
 
 if(PLATFORM_BACKEND STREQUAL "SDL3")
     include(cmake/backend_sdl3_setup.cmake)

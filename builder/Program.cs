@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.IO.Compression;
 
-string[] allSteps = ["toolchain", "exporter", "plugin", "extension", "installer"];
+string[] allSteps = ["toolchain", "prebuilt", "exporter", "plugin", "extension", "installer"];
 bool skipInstaller = false;
 string version = null;
 for (int i = 0; i < args.Length; i++)
@@ -30,6 +30,7 @@ try
 		switch (step)
 		{
 			case "toolchain": await Toolchain.Setup(Path.Combine(root, "setup", "toolchain")); break;
+			case "prebuilt": PrebuiltDeps.Build(root); break;
 			case "exporter": BuildExporter(); break;
 			case "plugin": BuildPlugin(); break;
 			case "extension": BuildExtension(); break;
@@ -163,10 +164,10 @@ static class Tools
 
 static class Toolchain
 {
-	const string ZigVersion = "0.17.1";
-	const string CMakeVersion = "4.5.1";
-	const string NinjaVersion = "1.13.2";
-	const string EmsdkVersion = "7.0.3";
+	public const string ZigVersion = "0.17.1";
+	public const string CMakeVersion = "4.5.1";
+	public const string NinjaVersion = "1.13.2";
+	public const string EmsdkVersion = "7.0.3";
 
 	public static async Task Setup(string dir)
 	{
@@ -413,5 +414,93 @@ static class Toolchain
 		{
 			return "unknown";
 		}
+	}
+}
+
+static class PrebuiltDeps
+{
+	public static void Build(string root)
+	{
+		string toolchain = Path.Combine(root, "setup", "toolchain");
+		string source = Path.Combine(root, "runtime", "cmake", "prebuilt");
+		string work = Path.Combine(root, "setup", "prebuilt-build");
+		string cmake = Path.Combine(toolchain, "cmake", "bin", "cmake.exe");
+		Directory.CreateDirectory(work);
+
+		// everything the output depends on
+		string stamp = string.Join("\n",
+			$"deps {VersionsHash(root)}",
+			$"zig {Toolchain.ZigVersion}",
+			$"emsdk {Toolchain.EmsdkVersion}",
+			$"cmake {Toolchain.CMakeVersion}");
+
+		string[] common =
+		[
+			"-S", source,
+			"-G", "Ninja",
+			"-DCMAKE_BUILD_TYPE=Release",
+			$"-DCMAKE_MAKE_PROGRAM={Path.Combine(toolchain, "ninja", "ninja.exe")}",
+			$"-DNUCLEARRT_DEPS_CACHE={Path.Combine(work, "src")}",
+		];
+
+		BuildPlatform("windows", cmake, null,
+			[.. common, $"-DCMAKE_TOOLCHAIN_FILE={Path.Combine(toolchain, "zig", "zig-toolchain.cmake")}"],
+			toolchain, work, stamp);
+
+		BuildPlatform("web", cmake, Path.Combine(toolchain, "emsdk", "upstream", "emscripten", "emcmake.exe"),
+			common, toolchain, work, stamp);
+	}
+
+	static void BuildPlatform(string platform, string cmake, string? launcher, string[] configureArgs,
+		string toolchain, string work, string stamp)
+	{
+		string prefix = Path.Combine(toolchain, "prebuilt", platform);
+		string build = Path.Combine(work, platform);
+		string stampFile = Path.Combine(prefix, "builder.stamp");
+
+		if (File.Exists(stampFile) && File.ReadAllText(stampFile) == stamp)
+		{
+			Console.WriteLine($"Prebuilt {platform} dependencies up to date");
+			return;
+		}
+
+		Console.WriteLine($"Building prebuilt {platform} dependencies");
+		if (Directory.Exists(prefix)) Directory.Delete(prefix, true);
+		if (Directory.Exists(build)) Directory.Delete(build, true);
+
+		string[] configure = [.. configureArgs, "-B", build, $"-DCMAKE_INSTALL_PREFIX={prefix}"];
+		if (launcher == null) RunProcess(cmake, configure, work);
+		else RunProcess(launcher, [cmake, .. configure], work);
+
+		RunProcess(cmake, ["--build", build, "--parallel"], work);
+		RunProcess(cmake, ["--install", build], work);
+
+		File.WriteAllText(stampFile, stamp);
+	}
+
+	// rebuild when the dependency versions or revision change
+	static string VersionsHash(string root)
+	{
+		string content = File.ReadAllText(Path.Combine(root, "runtime", "cmake", "dependency_versions.cmake")).Replace("\r", "");
+		return Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(content)));
+	}
+
+	static void RunProcess(string exe, IEnumerable<string> arguments, string workingDir)
+	{
+		var psi = new ProcessStartInfo(exe) { WorkingDirectory = workingDir, UseShellExecute = false };
+		foreach (string a in arguments) psi.ArgumentList.Add(a);
+
+		// don't let a separately installed emsdk on this machine leak into ours
+		foreach (string v in new[] { "EMSDK", "EM_CONFIG", "EM_CACHE", "EMSDK_NODE", "EMSDK_PYTHON" })
+			psi.Environment.Remove(v);
+
+		Console.ForegroundColor = ConsoleColor.DarkGray;
+		Console.WriteLine($"> {Path.GetFileName(exe)} {string.Join(' ', psi.ArgumentList.Select(a => a.Contains(' ') ? $"\"{a}\"" : a))}");
+		Console.ResetColor();
+
+		using var process = Process.Start(psi) ?? throw new Exception($"failed to start {exe}");
+		process.WaitForExit();
+		if (process.ExitCode != 0)
+			throw new Exception($"{Path.GetFileName(exe)} exited with code {process.ExitCode}");
 	}
 }

@@ -30,7 +30,10 @@ public class Compiler
 			string projectDir = ToWslPath(outputPath.FullName);
 			string buildDir = $"{projectDir}/build/switch";
 
-			string command = $"bash -ic \"source /etc/profile.d/devkit-env.sh && catnip -T Switch -S '{projectDir}' -B '{buildDir}'\"";
+			string? depsCache = GetSharedDepsCacheDirectory();
+			string depsCacheEnv = depsCache != null ? $"NUCLEARRT_DEPS_CACHE='{ToWslPath(depsCache)}' " : "";
+
+			string command = $"bash -ic \"source /etc/profile.d/devkit-env.sh && {depsCacheEnv}catnip -T Switch -S '{projectDir}' -B '{buildDir}'\"";
 
 			int wslExitCode = RunProcess("wsl", command);
 			if (wslExitCode != 0)
@@ -171,7 +174,48 @@ public class Compiler
 			config.Append($"-DCMAKE_TOOLCHAIN_FILE=\"{Path.Combine(GetToolchainDirectory().FullName, "zig", "zig-toolchain.cmake")}\" ");
 		}
 
+		string? depsCache = GetSharedDepsCacheDirectory();
+		if (depsCache != null)
+			config.Append($"-DNUCLEARRT_DEPS_CACHE=\"{depsCache.Replace('\\', '/')}\" ");
+
+		string? prebuiltDeps = GetPrebuiltDepsDirectory(isWebBuild);
+		if (prebuiltDeps != null)
+			config.Append($"-DNUCLEARRT_PREBUILT_DEPS=\"{prebuiltDeps.Replace('\\', '/')}\" ");
+
 		return config.ToString();
+	}
+
+	// sdl deps are bundled with toolchain
+	static string? GetPrebuiltDepsDirectory(bool isWebBuild)
+	{
+		if (!IsToolchainComponentInstalled(isWebBuild ? "Emsdk" : "Zig")) return null;
+
+		DirectoryInfo? toolchainDir = GetToolchainDirectory();
+		if (toolchainDir == null) return null;
+
+		string dir = Path.Combine(toolchainDir.FullName, "prebuilt", isWebBuild ? "web" : "windows");
+		return Directory.Exists(dir) ? dir : null;
+	}
+
+	// if toolchain folder exists then store deps there
+	static string? GetSharedDepsCacheDirectory()
+	{
+		DirectoryInfo? toolchainDir = GetToolchainDirectory();
+		if (toolchainDir == null || !toolchainDir.Exists) return null;
+
+		string cacheDir = Path.Combine(toolchainDir.FullName, "deps");
+		try
+		{
+			Directory.CreateDirectory(cacheDir);
+			string probe = Path.Combine(cacheDir, ".write-test");
+			File.WriteAllText(probe, "");
+			File.Delete(probe);
+			return cacheDir;
+		}
+		catch (Exception e) when (e is UnauthorizedAccessException || e is IOException)
+		{
+			return null;
+		}
 	}
 
 	static bool IsToolchainComponentInstalled(string componentName)

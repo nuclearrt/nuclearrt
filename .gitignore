@@ -505,9 +505,11 @@ plugin/*.bld
 
 /extension/MFX
 
+/setup/prebuilt-build
 /setup/toolchain/cmake
 /setup/toolchain/ninja
 /setup/toolchain/emsdk
+/setup/toolchain/prebuilt
 /setup/toolchain/zig/*
 !/setup/toolchain/zig/zig-*.cmd
 !/setup/toolchain/zig/zig-toolchain.cmake
