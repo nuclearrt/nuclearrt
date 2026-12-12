@@ -15,6 +15,57 @@ public class IconExporter : BaseExporter
 		WriteWindowsIcons();
 		WriteMacIcons();
 		WriteSwitchIcon();
+		WriteIosIcon();
+	}
+
+	static string? GetLargestRawIcon(string rawDir)
+	{
+		return Directory.GetFiles(rawDir, "*.png").OrderByDescending(f => int.TryParse(Path.GetFileNameWithoutExtension(f), out int w) ? w : 0).FirstOrDefault();
+	}
+
+	void WriteIosIcon()
+	{
+		string? source = GetLargestRawIcon(Path.Combine(OutputPath.FullName, "icons", "raw"));
+		if (source == null) return;
+
+		string iconSetDir = Path.Combine(OutputPath.FullName, "icons", "ios", "Assets.xcassets", "AppIcon.appiconset");
+		Directory.CreateDirectory(iconSetDir);
+
+		using Bitmap icon = (Bitmap)Bitmap.FromFile(source);
+		using Bitmap png = new(1024, 1024, System.Drawing.Imaging.PixelFormat.Format24bppRgb);
+		using (Graphics g = Graphics.FromImage(png))
+		{
+			g.Clear(Color.Black);
+			g.InterpolationMode = System.Drawing.Drawing2D.InterpolationMode.HighQualityBicubic;
+			g.PixelOffsetMode = System.Drawing.Drawing2D.PixelOffsetMode.HighQuality;
+			g.DrawImage(icon, 0, 0, 1024, 1024);
+		}
+		png.Save(Path.Combine(iconSetDir, "Icon-1024.png"), System.Drawing.Imaging.ImageFormat.Png);
+
+		File.WriteAllText(Path.Combine(iconSetDir, "Contents.json"), """
+		{
+		  "images" : [
+		    {
+		      "filename" : "Icon-1024.png",
+		      "idiom" : "universal",
+		      "platform" : "ios",
+		      "size" : "1024x1024"
+		    }
+		  ],
+		  "info" : {
+		    "author" : "xcode",
+		    "version" : 1
+		  }
+		}
+		""");
+		File.WriteAllText(Path.Combine(OutputPath.FullName, "icons", "ios", "Assets.xcassets", "Contents.json"), """
+		{
+		  "info" : {
+		    "author" : "xcode",
+		    "version" : 1
+		  }
+		}
+		""");
 	}
 
 	void WriteRawIcons()

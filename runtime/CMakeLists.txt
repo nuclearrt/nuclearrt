@@ -66,6 +66,15 @@ if(PLATFORM_MACOS OR PLATFORM_IOS)
         set_target_properties(${PROJECT_NAME} PROPERTIES
             MACOSX_BUNDLE_INFO_PLIST "${CMAKE_BINARY_DIR}/Info.plist.in"
         )
+
+        set(IOS_ASSET_CATALOG "${CMAKE_CURRENT_SOURCE_DIR}/icons/ios/Assets.xcassets")
+        if(IS_DIRECTORY "${IOS_ASSET_CATALOG}")
+            target_sources(${PROJECT_NAME} PRIVATE "${IOS_ASSET_CATALOG}")
+            set_source_files_properties("${IOS_ASSET_CATALOG}" PROPERTIES MACOSX_PACKAGE_LOCATION Resources)
+            set_target_properties(${PROJECT_NAME} PROPERTIES
+                XCODE_ATTRIBUTE_ASSETCATALOG_COMPILER_APPICON_NAME "AppIcon"
+            )
+        endif()
     endif()
 elseif(PLATFORM_WINDOWS)
     add_executable(${PROJECT_NAME} ${SOURCES} ${HEADERS} ${IMGUI_SOURCES} resources.rc)
