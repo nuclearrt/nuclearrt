@@ -4,6 +4,7 @@ using System.IO.Compression;
 string[] allSteps = ["toolchain", "prebuilt", "exporter", "plugin", "extension", "installer"];
 bool skipInstaller = false;
 string version = null;
+string[] onlySteps = [];
 for (int i = 0; i < args.Length; i++)
 {
 	string arg = args[i];
@@ -12,6 +13,15 @@ for (int i = 0; i < args.Length; i++)
 	{
 		if (++i >= args.Length) return Fail("--version needs a value");
 		version = args[i];
+	}
+	else if (arg == "--steps")
+	{
+		if (++i >= args.Length) return Fail("--steps needs steps separated by commas: " + string.Join(", ", allSteps));
+		onlySteps = args[i].Split(',').Select(s => s.Trim()).ToArray();
+		foreach (string step in onlySteps)
+		{
+			if (!allSteps.Contains(step)) return Fail($"unknown step '{step}', expected at least one of: {string.Join(", ", allSteps)}");
+		}
 	}
 	else if (arg == "--skip-installer")
 	{
@@ -26,6 +36,7 @@ try
 {
 	foreach (string step in allSteps)
 	{
+		if (onlySteps.Length > 0 && !onlySteps.Contains(step)) continue;
 		Header(step);
 		switch (step)
 		{
