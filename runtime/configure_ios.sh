@@ -12,6 +12,6 @@ mkdir -p $BUILD_DIR
 cd $BUILD_DIR
 
 echo "Configuring for $PLATFORM..."
-cmake -S ../.. -B . -G Xcode -DCMAKE_TOOLCHAIN_FILE=../../cmake/ios.toolchain.cmake -DPLATFORM=OS64 -DENABLE_ARC=FALSE
+cmake -S ../.. -B . -G Xcode -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=16.0
 
 echo "Complete! Xcode project is located in $BUILD_DIR"
