@@ -22,6 +22,9 @@ NuclearRT is a fast, open-source, cross-platform C++ runtime for Clickteam Fusio
 - Any missing extension will need to be rewritten.
 - Sub-Applications are not supported.
 
+## Usage
+Release builds are still not ready. You can build the application manually by following the instructions in the [Development](#development) section.
+
 ## Supported Platforms
 - Windows
 - Linux
@@ -31,28 +34,29 @@ NuclearRT is a fast, open-source, cross-platform C++ runtime for Clickteam Fusio
 
 ## Supported Backends
 - SDL3
-- SDL2
-
-## Requirements
-- Clickteam Fusion 2.5 R295.10 or higher
-- CMake 3.14 or higher
-- A C++ compiler, such as MSVC or GCC
-- Web:
-  - Emscripten
-- Switch:
-  - DevkitPro, SDL2 Portlibs
-
-## Usage
-
-Release builds are still not ready. You can build the application manually by following the instructions in the [Development](#development) section.
+- SDL2 (limited support)
 
 ## Development
 
+#### Developer Requirements
+  - CMake 3.14 or higher
+  - .NET 9.0 or higher
+  - a C++ compiler, such as Clang, GCC, or MSVC
+  - a build system, such as Ninja or Make
+  - Git
+  - Web:
+    - Emscripten
+  - Switch:
+    - DevkitPro, SDL2 Portlibs
+
+
+### Building the application
 Working on NuclearRT has a bit of a strange workflow. The easiest way to do it is:
 1. Clone the repository.
-2. Create a Symbolic Link for the [exporter](/exporter) from `nuclearrt\exporter\bin\Debug\net9.0-windows` to `Clickteam Fusion 2.5\Data\Runtime\nuclearrt\exporter`
-3. Create a Symbolic Link for the base [runtime](/runtime) from `nuclearrt\runtime` to `Clickteam Fusion 2.5\Data\Runtime\nuclearrt\runtime`
-4. Build the exporter [plugin](/plugin) and copy the `nuclearrt.bld` file to `Clickteam Fusion 2.5\Data\Runtime\`
+2. Build the [exporter](/exporter): `dotnet build exporter`
+3. Create a Symbolic Link for the [exporter](/exporter) from `nuclearrt\exporter\bin\Debug\net9.0-windows` to `Clickteam Fusion 2.5\Data\Runtime\nuclearrt\exporter`
+4. Create a Symbolic Link for the base [runtime](/runtime) from `nuclearrt\runtime` to `Clickteam Fusion 2.5\Data\Runtime\nuclearrt\runtime`
+5. Build the [plugin](/plugin) with Visual Studio and copy the `nuclearrt.bld` file to `Clickteam Fusion 2.5\Data\Runtime\`
 
 If you make any changes to the exporter:
 1. `dotnet build` in the `exporter` directory.
@@ -60,6 +64,30 @@ If you make any changes to the exporter:
 
 If you make any changes to the base runtime:
 1. Build the application in Fusion.
+
+<details>
+
+<summary>Installing developer toolchain (optional)</summary>
+
+NuclearRT allows you to use tools installed on your system (CMake, C++ compiler, build system) or use the bundled toolchain.
+
+One downside to this is SDL3 will need to be fetched and compiled for every application you build.
+To avoid this, you can setup the bundled toolchain that comes with the NuclearRT installer.
+
+1. Run `dotnet run --project builder -- --steps toolchain,prebuilt` to setup the toolchain and prebuilt dependencies. **THIS WILL TAKE SOME TIME**. After it finishes, the files for the toolchain will be in `setup/toolchain`.
+2. Open PowerShell as Administrator and run the following commands to create the registry entries for the toolchain, be sure to replace `InstallDir` with the path to the toolchain:
+```powershell
+$keyPath = "HKLM:\SOFTWARE\shishkabob\NuclearRT\Toolchain"
+New-Item -Path $keyPath -Force | Out-Null
+New-ItemProperty -Path $keyPath -Name "HasCMake" -Value 1 -PropertyType DWord -Force
+New-ItemProperty -Path $keyPath -Name "HasZig" -Value 1 -PropertyType DWord -Force
+New-ItemProperty -Path $keyPath -Name "HasNinja" -Value 1 -PropertyType DWord -Force
+New-ItemProperty -Path $keyPath -Name "HasEmsdk" -Value 1 -PropertyType DWord -Force
+New-ItemProperty -Path $keyPath -Name "InstallDir" -Value "C:\PATH\TO\YOUR\setup\toolchain" -Force
+```
+
+NuclearRT will now use its bundled toolchain which should result in much faster builds.
+</details>
 
 ## Contributing
 
