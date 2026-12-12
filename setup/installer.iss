@@ -80,6 +80,8 @@ Type: filesandordirs; Name: "{app}\Data\Runtime\NuclearRT\toolchain\prebuilt"
 [UninstallDelete]
 ; deps are in toolchain if user installs something from the toolchain except zig
 Type: filesandordirs; Name: "{app}\Data\Runtime\NuclearRT\toolchain\deps"
+; Emscripten leaves some cache files
+Type: filesandordirs; Name: "{app}\Data\Runtime\NuclearRT\toolchain\emsdk\upstream\emscripten\cache"
 
 [Languages]
 Name: "english"; MessagesFile: "compiler:Default.isl"
