@@ -60,6 +60,13 @@ if(PLATFORM_MACOS OR PLATFORM_IOS)
         XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED "YES"
         XCODE_ATTRIBUTE_ONLY_ACTIVE_ARCH "YES"
     )
+
+    if(PLATFORM_IOS)
+        configure_file(${CMAKE_CURRENT_SOURCE_DIR}/Info.ios.plist.in ${CMAKE_BINARY_DIR}/Info.plist.in @ONLY)
+        set_target_properties(${PROJECT_NAME} PROPERTIES
+            MACOSX_BUNDLE_INFO_PLIST "${CMAKE_BINARY_DIR}/Info.plist.in"
+        )
+    endif()
 elseif(PLATFORM_WINDOWS)
     add_executable(${PROJECT_NAME} ${SOURCES} ${HEADERS} ${IMGUI_SOURCES} resources.rc)
     # Always recompile the resource script
