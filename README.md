@@ -39,11 +39,10 @@ Release builds are still not ready. You can build the application manually by fo
 ## Development
 
 #### Developer Requirements
-  - CMake 3.14 or higher
+  - CMake 3.28 or higher
   - .NET 9.0 or higher
   - a C++ compiler, such as Clang, GCC, or MSVC
   - a build system, such as Ninja or Make
-  - Git
   - Web:
     - Emscripten
   - Switch:
