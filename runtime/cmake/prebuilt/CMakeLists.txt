@@ -1,6 +1,6 @@
 # Builds SDL3 we can package that shit up so we dont have to fetch and compile them every time
 
-cmake_minimum_required(VERSION 3.14)
+cmake_minimum_required(VERSION 3.26)
 project(nuclearrt-prebuilt-deps C CXX)
 
 set(NUCLEARRT_RUNTIME_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../..")
