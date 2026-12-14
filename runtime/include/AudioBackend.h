@@ -26,8 +26,13 @@ public:
 	virtual void LockChannel(const CValue& channel, bool unlock) {}
 	virtual void SetSamplePan(float pan, int id, bool channel) {}
 	virtual CValue GetSamplePan(int id, bool channel) {return 0;}
-	virtual CValue GetSampleFreq(int id, bool channel) {return 0;}
-	virtual void SetSampleFreq(int freq, int id, bool channel) {}
+	
+	virtual CValue GetSampleFreq(const CValue& id) {return 0;}
+	virtual CValue GetChannelFreq(const CValue& id) {return 0;}
+
+	virtual void SetSampleFreq(const CValue& freq, const CValue& id) {}
+	virtual void SetChannelFreq(const CValue& freq, const CValue& id) {}
+
 	virtual CValue GetSampleDuration(int id, bool channel) {return 0;}
 	virtual CValue GetSamplePos(int id, bool channel) {return 0;}
 	virtual void SetSamplePos(int pos, int id, bool channel) {}

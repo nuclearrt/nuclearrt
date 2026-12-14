@@ -372,7 +372,7 @@ void SDL3AudioBackend::PlaySample(int id, int channel, int loops, int freq, bool
 	}
 	if (volume > -1) channels[channel].volume = volume;
 	if (pan != -2 ) channels[channel].pan = pan;
-	if (freq > 0 || freq != 0.0f) SetSampleFreq(freq, channel, true);
+	if (freq > 0 || freq != 0.0f) SetSampleFreq(CValue(freq), CValue(channel));
 	channels[channel].curHandle = id;
 	SetSampleVolume(mainVol, channel, true); // Set volume to the main one.
 	
@@ -572,35 +572,39 @@ void SDL3AudioBackend::SetSampleVolume(float volume, int id, bool channel) {
 		}
 	}
 }
-void SDL3AudioBackend::SetSampleFreq(int freq, int id, bool channel) {
+void SDL3AudioBackend::SetSampleFreq(const CValue& freq, const CValue& id) {
 	AudioStreamLock lock(masterStream);
-	if (channel) { // Set Channel Freq
-		if (id < 1 || id >= SDL_arraysize(channels)) return;
-		if (channels[id].stream) {
-			if (freq > 0) SDL_SetAudioStreamFrequencyRatio(channels[id].stream, static_cast<float>(freq) / static_cast<float>(channels[id].spec.freq));
-			else SDL_SetAudioStreamFrequencyRatio(channels[id].stream, 1.0f);
-		}
-	}
-	if (id > -1 && !channel) { // Set Sample Freq
+	if (id > -1) { // Set Sample Freq
 		for (int i = 1; i < SDL_arraysize(channels); ++i) {
-			if (channels[i].curHandle == id) SetSampleFreq(freq, i, true);
+			if (channels[i].curHandle == id.GetIntValue()) SetChannelFreq(CValue(freq), CValue(i));
 			else continue;
 		}
 	}
 }
-CValue SDL3AudioBackend::GetSampleFreq(int id, bool channel) {
+
+void SDL3AudioBackend::SetChannelFreq(const CValue& freq, const CValue& id) {
 	AudioStreamLock lock(masterStream);
-	if (channel) { // Get Channel Freq
-		if (id < 1 || id >= SDL_arraysize(channels) || !channels[id].stream) return CValue(0);
-		return CValue(channels[id].spec.freq * SDL_GetAudioStreamFrequencyRatio(channels[id].stream));
+	if (id.GetIntValue() < 1 || id.GetIntValue() >= SDL_arraysize(channels)) return;
+	if (channels[id.GetIntValue()].stream) {
+		if (freq.GetIntValue() > 0) SDL_SetAudioStreamFrequencyRatio(channels[id.GetIntValue()].stream, static_cast<float>(freq.GetIntValue()) / static_cast<float>(channels[id.GetIntValue()].spec.freq));
+		else SDL_SetAudioStreamFrequencyRatio(channels[id.GetIntValue()].stream, 1.0f);
 	}
-	if (id > -1 && !channel) {
-		for (int i = 1; i < SDL_arraysize(channels); ++i) {
-			if (channels[i].curHandle == id && channels[i].stream) return CValue(channels[i].spec.freq * SDL_GetAudioStreamFrequencyRatio(channels[i].stream));
-		}
+}
+
+CValue SDL3AudioBackend::GetSampleFreq(const CValue& id) {
+	AudioStreamLock lock(masterStream);
+	for (int i = 1; i < SDL_arraysize(channels); ++i) {
+		if (channels[i].curHandle == id.GetIntValue() && channels[i].stream) return CValue(channels[i].spec.freq * SDL_GetAudioStreamFrequencyRatio(channels[i].stream));
 	}
 	return CValue(0);
 }
+
+CValue SDL3AudioBackend::GetChannelFreq(const CValue& id) {
+	AudioStreamLock lock(masterStream);
+	if (id.GetIntValue() < 1 || id.GetIntValue() >= SDL_arraysize(channels) || !channels[id.GetIntValue()].stream) return CValue(0);
+		return CValue(channels[id.GetIntValue()].spec.freq * SDL_GetAudioStreamFrequencyRatio(channels[id.GetIntValue()].stream));
+}
+
 CValue SDL3AudioBackend::GetSampleVolume(CValue id) {
 	AudioStreamLock lock(masterStream);
 	if (id.GetIntValue() == -1) return CValue(mainVol);

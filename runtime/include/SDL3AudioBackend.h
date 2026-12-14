@@ -62,8 +62,13 @@ public:
 	void LockChannel(const CValue& channel, bool unlock) override;
 	void SetSamplePan(float pan, int id, bool channel) override;
 	CValue GetSamplePan(int id, bool channel) override;
-	void SetSampleFreq(int freq, int id, bool channel) override;
-	CValue GetSampleFreq(int id, bool channel) override;
+
+	void SetSampleFreq(const CValue& freq, const CValue& id) override;
+	void SetChannelFreq(const CValue& freq, const CValue& id) override;
+
+	CValue GetSampleFreq(const CValue& id) override;
+	CValue GetChannelFreq(const CValue& id) override;
+	
 	CValue GetSampleDuration(int id, bool channel) override;
 	CValue GetSamplePos(int id, bool channel) override;
 	void SetSamplePos(int pos, int id, bool channel) override;

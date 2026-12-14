@@ -89,8 +89,8 @@ public class ExpressionConverter
 		{ (ObjectType.Speaker, 7), e => $"Application::Instance().GetBackend()->audio->GetSamplePos(CValue({(e.Loader as DoubleExp).Value}), true)" }, // Channel Position
 		{ (ObjectType.Speaker, 8), e => $"Application::Instance().GetBackend()->audio->GetSampleDuration({(e.Loader as StringExp).Value}, false)"}, // Sample Duration
 		{ (ObjectType.Speaker, 9), e => $"Application::Instance().GetBackend()->audio->GetSampleDuration(CValue({(e.Loader as DoubleExp).Value}), true)" }, // Channel Duration
-		{ (ObjectType.Speaker, 10), e => $"Application::Instance().GetBackend()->audio->GetSampleFreq(CValue({(e.Loader as StringExp).Value}), true" }, // Sample Frequency
-		{ (ObjectType.Speaker, 11), e => $"Application::Instance().GetBackend()->audio->GetSampleFreq(CValue({(e.Loader as DoubleExp).Value}), true" }, // Channel Frequency
+		{ (ObjectType.Speaker, 10), e => $"Application::Instance().GetBackend()->audio->GetSampleFreq(" }, // Sample Frequency
+		{ (ObjectType.Speaker, 11), e => $"Application::Instance().GetBackend()->audio->GetChannelFreq(" }, // Channel Frequency
 		{ (ObjectType.Speaker, 12), _ => $"Application::Instance().GetBackend()->audio->GetChannelName(" }, // Channel Sample Name
 
 		// System
