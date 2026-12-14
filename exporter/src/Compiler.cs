@@ -93,6 +93,14 @@ public class Compiler
 		return "/mnt/" + char.ToLowerInvariant(full[0]) + full[2..];
 	}
 
+	static Process? runningProcess;
+
+	public static void KillRunningProcess()
+	{
+		try { runningProcess?.Kill(entireProcessTree: true); }
+		catch (Exception e) when (e is InvalidOperationException || e is System.ComponentModel.Win32Exception) { } // already exited
+	}
+
 	static int RunProcess(string command, string arguments = "", string workingDirectory = "")
 	{
 		ProcessStartInfo processInfo = new ProcessStartInfo(command, arguments);
@@ -107,6 +115,8 @@ public class Compiler
 		{
 			throw new Exception($"Failed to start process {command} {arguments}");
 		}
+
+		runningProcess = process;
 
 		process.OutputDataReceived += (sender, e) =>
 		{

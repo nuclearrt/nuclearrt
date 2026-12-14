@@ -30,6 +30,7 @@ namespace NuclearRTExporter
 			InitializeControls();
 
 			Logger.OnLogged += (log, level) => Log(log, level);
+			Closing += (_, _) => Compiler.KillRunningProcess();
 
 			var exportSettings = Program.ParseArguments();
 
