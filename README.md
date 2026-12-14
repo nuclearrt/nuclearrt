@@ -30,6 +30,7 @@ Release builds are still not ready. You can build the application manually by fo
 - Linux
 - macOS (Intel & Apple Silicon)
 - Web
+- iOS
 - Switch (Homebrew)
 
 ## Supported Backends
