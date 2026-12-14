@@ -5,9 +5,11 @@ using Microsoft.Win32;
 
 public class Compiler
 {
-	public void Compile(BuildType buildType, DirectoryInfo outputPath)
+
+	// returns the built executable path
+	public string? Compile(BuildType buildType, DirectoryInfo outputPath, string executableName)
 	{
-		if (buildType == BuildType.SourceCode) return;
+		if (buildType == BuildType.SourceCode) return null;
 
 		if (buildType == BuildType.WindowsDebug || buildType == BuildType.WindowsRelease)
 		{
@@ -17,6 +19,10 @@ public class Compiler
 
 			string buildTypeArg = IsToolchainComponentInstalled("Ninja") ? "" : " -DCMAKE_BUILD_TYPE=" + config;
 			ConfigureAndBuild(buildDir, GetCMakeExecutablePath(), GetToolchainConfig() + buildTypeArg + " ../..", config);
+
+			string binDir = Path.Combine(buildDir.FullName, "bin");
+			string[] candidates = { Path.Combine(binDir, config, executableName + ".exe"), Path.Combine(binDir, executableName + ".exe") };
+			return candidates.FirstOrDefault(File.Exists);
 		}
 		else if (buildType == BuildType.Web)
 		{
@@ -42,6 +48,8 @@ public class Compiler
 				throw new Exception("WSL failed to generate the project files");
 			}
 		}
+
+		return null;
 	}
 
 	// only rerun configure if the build dir has no cache or the configure command changed

@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using Avalonia.Controls;
 using Avalonia.Controls.Documents;
 using Avalonia.Media;
@@ -16,6 +17,13 @@ namespace NuclearRTExporter
 		private ScrollViewer? logScrollViewer;
 
 		private bool exportSuccess = false;
+		private string? launchPath;
+
+		private static readonly string AppDataDir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "NuclearRT");
+		private static readonly string LogDir = Path.Combine(AppDataDir, "Logs");
+		private readonly ExporterConfig config = ExporterConfig.Load();
+
+		private CheckBox? launchAfterBuildCheckBox;
 
 		private const int MaxLogLines = 2000;
 		private readonly ConcurrentQueue<LogEntry> pendingLogs = new();
@@ -39,6 +47,9 @@ namespace NuclearRTExporter
 
 		private void Setup(ExportSettings settings)
 		{
+			if (launchAfterBuildCheckBox != null)
+				launchAfterBuildCheckBox.IsEnabled = settings != null && (settings.BuildType == BuildType.WindowsDebug || settings.BuildType == BuildType.WindowsRelease);
+
 			if (settings == null)
 			{
 				Log("No args provided.");
@@ -60,6 +71,10 @@ namespace NuclearRTExporter
 
 				if (exportSuccess)
 				{
+					bool launch = await Dispatcher.UIThread.InvokeAsync(() => launchAfterBuildCheckBox?.IsChecked == true);
+					if (launch)
+						LaunchGame();
+
 					await Task.Delay(2000);
 					Environment.Exit(0);
 				}
@@ -69,6 +84,21 @@ namespace NuclearRTExporter
 		{
 			logTextBlock = this.FindControl<TextBlock>("LogTextBlock");
 			logScrollViewer = this.FindControl<ScrollViewer>("LogScrollViewer");
+
+			launchAfterBuildCheckBox = this.FindControl<CheckBox>("LaunchAfterBuildCheckBox");
+			if (launchAfterBuildCheckBox != null)
+			{
+				launchAfterBuildCheckBox.IsChecked = config.LaunchAfterBuild;
+				launchAfterBuildCheckBox.IsCheckedChanged += (_, _) =>
+				{
+					config.LaunchAfterBuild = launchAfterBuildCheckBox.IsChecked == true;
+					config.Save();
+				};
+			}
+
+			var openLogFolderButton = this.FindControl<Button>("OpenLogFolderButton");
+			if (openLogFolderButton != null)
+				openLogFolderButton.Click += (_, _) => OpenLogFolder();
 
 			logFlushTimer = new DispatcherTimer(TimeSpan.FromMilliseconds(100), DispatcherPriority.Background, (_, _) => FlushLogs());
 			logFlushTimer.Start();
@@ -90,6 +120,36 @@ namespace NuclearRTExporter
 		{
 			NuclearRTExporter exporter = new NuclearRTExporter(message => Log(message));
 			exportSuccess = exporter.Run(settings);
+			launchPath = exporter.LaunchPath;
+		}
+
+		private void LaunchGame()
+		{
+			if (launchPath == null)
+				return;
+
+			try
+			{
+				Log($"Launching {launchPath}");
+				Process.Start(new ProcessStartInfo(launchPath) { WorkingDirectory = Path.GetDirectoryName(launchPath), UseShellExecute = true });
+			}
+			catch (Exception ex)
+			{
+				Log($"Failed to launch game: {ex.Message}", LogLevel.Error);
+			}
+		}
+
+		private void OpenLogFolder()
+		{
+			try
+			{
+				Directory.CreateDirectory(LogDir);
+				Process.Start(new ProcessStartInfo(LogDir) { UseShellExecute = true });
+			}
+			catch (Exception ex)
+			{
+				Log($"Failed to open log folder: {ex.Message}", LogLevel.Error);
+			}
 		}
 
 		public void Log(string message, LogLevel level = LogLevel.Info)

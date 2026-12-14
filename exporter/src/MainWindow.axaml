@@ -3,7 +3,7 @@
         x:Class="NuclearRTExporter.MainWindow"
         Title="NuclearRT"
         Width="800"
-        Height="600"
+        Height="800"
         MinWidth="300"
         MinHeight="200"
 		WindowStartupLocation="CenterOwner"
@@ -29,5 +29,16 @@
                    Padding="5"/>
       </ScrollViewer>
     </Border>
+
+    <DockPanel Grid.Row="2" Margin="10,0,10,10" LastChildFill="False">
+      <CheckBox Name="LaunchAfterBuildCheckBox"
+                DockPanel.Dock="Left"
+                Content="Launch game after build"
+                Foreground="White"
+                VerticalAlignment="Center"/>
+      <Button Name="OpenLogFolderButton"
+              DockPanel.Dock="Right"
+              Content="Open Log Folder"/>
+    </DockPanel>
   </Grid>
 </Window>

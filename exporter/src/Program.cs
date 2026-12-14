@@ -63,6 +63,8 @@ namespace NuclearRTExporter
 	{
 		private Action<string>? logAction;
 
+		public string? LaunchPath { get; private set; }
+
 		public NuclearRTExporter(Action<string>? logger = null)
 		{
 			logAction = logger;
@@ -135,7 +137,7 @@ namespace NuclearRTExporter
 
 				Logger.Log("Compiling project...");
 				Compiler compiler = new Compiler();
-				compiler.Compile(settings.BuildType, outputDir);
+				LaunchPath = compiler.Compile(settings.BuildType, outputDir, config.ExecutableName);
 
 				Logger.Log("Export completed successfully!");
 				return true;
