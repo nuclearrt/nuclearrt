@@ -26,7 +26,7 @@ public:
 	unsigned int Layer = 0;
     unsigned int FixedValue = 0;
 private:
-    unsigned int Angle = 0;
+    float Angle = 0.0f;
     int x = 0;
     int y = 0;
 
@@ -102,16 +102,16 @@ public:
         return CValue(RGBCoefficient & 0x00FFFFFF);
     }
     
-    unsigned int GetAngle() const {
+    float GetAngle() const {
         return Angle;
     }
 
     void SetAngle(const CValue& angle) {
-        int angleValue = angle.GetIntValue();
-        angleValue %= 360;
-        if (angleValue < 0) angleValue += 360;
+        float angleValue = std::fmod(static_cast<float>(angle.GetDoubleValue()), 360.0f);
+        if (angleValue < 0) angleValue += 360.0f;
+        if (angleValue >= 360.0f) angleValue = 0.0f;
         if (angleValue == Angle) return;
-        Angle = static_cast<unsigned int>(angleValue);
+        Angle = angleValue;
         collisionBoundsDirty = true;
     }
 

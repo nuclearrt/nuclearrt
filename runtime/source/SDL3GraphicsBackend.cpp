@@ -1334,7 +1334,7 @@ void SDL3GraphicsBackend::UnloadTexture(int id)
 	textures.erase(it);
 }
 
-void SDL3GraphicsBackend::DrawTexture(int id, int x, int y, int offsetX, int offsetY, int angle, float scaleX, float scaleY, int color, int effect, unsigned char effectParameter, EffectInstance *effectInstance)
+void SDL3GraphicsBackend::DrawTexture(int id, int x, int y, int offsetX, int offsetY, float angle, float scaleX, float scaleY, int color, int effect, unsigned char effectParameter, EffectInstance *effectInstance)
 {
 	auto imageInfo = ImageBank::Instance().GetImage(id);
 	if (!imageInfo)
@@ -1361,7 +1361,7 @@ void SDL3GraphicsBackend::DrawTexture(int id, int x, int y, int offsetX, int off
 			static_cast<float>(y) - (static_cast<float>(offsetY) * scaleY),
 			static_cast<float>(imageInfo->Width) * scaleX,
 			static_cast<float>(imageInfo->Height) * scaleY,
-			static_cast<float>(360 - angle),
+			360.0f - angle,
 			static_cast<float>(offsetX) * scaleX, static_cast<float>(offsetY) * scaleY,
 			color, effectParameter);
 		return;
@@ -1372,7 +1372,7 @@ void SDL3GraphicsBackend::DrawTexture(int id, int x, int y, int offsetX, int off
 	float drawY = static_cast<float>(y) - (static_cast<float>(offsetY) * scaleY);
 	float width = static_cast<float>(imageInfo->Width) * scaleX;
 	float height = static_cast<float>(imageInfo->Height) * scaleY;
-	float drawAngle = static_cast<float>(360 - angle);
+	float drawAngle = 360.0f - angle;
 
 	GLuint backgroundTextureId = 0;
 	if (effectInstance != nullptr && effectInstance->UsesBackground)

@@ -352,17 +352,17 @@ void Frame::DrawLayer(Layer& layer)
 			auto imageInfo = imageBank.GetImage(imageId);
 			if (imageInfo)
 			{
-				int angle = ((Active*)instance)->GetAngle();
+				float angle = ((Active*)instance)->GetAngle();
 				if (((Active*)instance)->AutomaticRotation)
 				{
 					auto movement = ((Active*)instance)->movements.GetCurrentMovement();
 					if (movement != nullptr && !animations.IsDirectionForced())
 					{
-						angle += movement->GetMovementDirection() * 180 / 16;
+						angle += movement->GetMovementDirection() * 180.0f / 16.0f;
 					}
 					else
 					{
-						angle += animations.GetAutomaticRotationDirection() * 180 / 16;
+						angle += animations.GetAutomaticRotationDirection() * 180.0f / 16.0f;
 					}
 				}
 

@@ -27,7 +27,7 @@ const CollisionInstanceBounds& ObjectInstance::GetBounds() const {
 	const unsigned int imageId = GetCurrentImageId(this);
 	if (collisionBoundsDirty || collisionBounds.imageId != imageId) {
 		CollisionInstanceBounds bounds{};
-		bounds.angle = static_cast<unsigned short>(Angle);
+		bounds.angle = Angle;
 		bounds.scaleX = 1.0f;
 		bounds.scaleY = 1.0f;
 
