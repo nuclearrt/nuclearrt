@@ -4,6 +4,7 @@
 
 #include <iostream>
 #include "Application.h"
+#include "Counter.h"
 #include "SDL3Backend.h"
 #include "Frame.h"
 #include "FontBank.h"

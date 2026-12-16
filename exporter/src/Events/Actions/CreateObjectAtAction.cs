@@ -17,7 +17,7 @@ public class CreateObjectAtAction : ActionBase
 		string layer = "(" + ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[3].Loader, eventBase) + ").GetIntValue() - 1";
 		var objectInfo = ExpressionConverter.GetObject(obj.ObjectInfo, obj.ObjectType);
 		result.AppendLine("{");
-		result.AppendLine($"ObjectInstance* instance = CreateInstance(ObjectFactory::Instance().CreateInstance_{StringUtils.SanitizeObjectName(objectInfo.Item2)}_{objectInfo.Item1}(), {X}, {Y}, {layer}, 0, {objectInfo.Item1}, 0, true);");
+		result.AppendLine($"ObjectInstance* instance = CreateInstance(ObjectFactory::Instance().CreateInstance({objectInfo.Item1}), {X}, {Y}, {layer}, 0, {objectInfo.Item1}, 0, true);");
 		//add to selector
 		result.AppendLine($"{GetSelector(obj.ObjectInfo, obj.ObjectType)}.AddInstance(instance);");
 		result.AppendLine($"{GetSelector(obj.ObjectInfo, obj.ObjectType)}.SelectOnly(instance);");

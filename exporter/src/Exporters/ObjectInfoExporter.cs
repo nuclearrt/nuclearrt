@@ -44,7 +44,6 @@ public class ObjectInfoExporter : BaseExporter
 		var objectFactoryIncludePath = Path.Combine(OutputPath.FullName, "include", "ObjectFactory.template.h");
 		var objectFactoryInclude = File.ReadAllText(objectFactoryIncludePath);
 		objectFactoryInclude = objectFactoryInclude.Replace("{{ EXTENSION_INCLUDES }}", extensionIncludes.ToString());
-		objectFactoryInclude = objectFactoryInclude.Replace("{{ OBJECT_INFO_FUNCTIONS_DEFINITIONS }}", objectInfoFunctionDefinitions.ToString());
 		SaveFile(Path.Combine(OutputPath.FullName, "include", "ObjectFactory.h"), objectFactoryInclude);
 		File.Delete(objectFactoryIncludePath);
 	}
@@ -53,14 +52,14 @@ public class ObjectInfoExporter : BaseExporter
 	{
 		var result = new StringBuilder();
 		result.Append($"case {objectInfo.handle}:\n");
-		result.Append($"return CreateInstance_{SanitizeObjectName(objectInfo.name)}_{objectInfo.handle}();\n");
+		result.Append($"create = CreateInstance_{SanitizeObjectName(objectInfo.name)}_{objectInfo.handle}; break;\n");
 		return result.ToString();
 	}
 
 	private string BuildObjectInfoFunctionDefinition(ObjectInfo objectInfo)
 	{
 		var result = new StringBuilder();
-		result.AppendLine($"ObjectInstance* CreateInstance_{SanitizeObjectName(objectInfo.name)}_{objectInfo.handle}();");
+		result.AppendLine($"static ObjectInstance* CreateInstance_{SanitizeObjectName(objectInfo.name)}_{objectInfo.handle}();");
 		return result.ToString();
 	}
 
@@ -68,7 +67,7 @@ public class ObjectInfoExporter : BaseExporter
 	{
 		var result = new StringBuilder();
 
-		result.AppendLine($"ObjectInstance* ObjectFactory::CreateInstance_{SanitizeObjectName(objectInfo.name)}_{objectInfo.handle}() {{");
+		result.AppendLine($"static ObjectInstance* CreateInstance_{SanitizeObjectName(objectInfo.name)}_{objectInfo.handle}() {{");
 
 		string objectTypeClass = ExpressionConverter.GetObjectClassName(objectInfo.handle, objectInfo.ObjectType);
 		string additionalParameters = "";

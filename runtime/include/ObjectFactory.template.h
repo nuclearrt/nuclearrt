@@ -32,8 +32,6 @@ public:
 
     ObjectInstance* CreateInstance(unsigned int handle);
 
-    {{ OBJECT_INFO_FUNCTIONS_DEFINITIONS }}
-
 private:
     static ObjectFactory instance;
 };

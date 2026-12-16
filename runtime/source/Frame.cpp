@@ -7,6 +7,7 @@
 
 #include "Application.h"
 #include "Active.h"
+#include "Backdrop.h"
 #include "Counter.h"
 #include "Extension.h"
 #include "FontBank.h"
@@ -15,6 +16,8 @@
 #include "GraphicsBackend.h"
 #include "InputBackend.h"
 #include "PlatformBackend.h"
+#include "QuickBackdrop.h"
+#include "StringObject.h"
 
 constexpr float PI = 3.14159265358979323846f;
 
