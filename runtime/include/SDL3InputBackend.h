@@ -18,7 +18,7 @@ public:
 	int GetMouseY() override;
 	void SetMouseX(int x) override;
 	void SetMouseY(int y) override;
-	int GetMouseWheelMove() override;
+	std::vector<int> TakeMouseWheelMoves() override;
 	uint32_t GetMouseState() override;
 	void HideMouseCursor() override;
 	void ShowMouseCursor() override;
@@ -31,6 +31,8 @@ public:
 	std::vector<SDL_Gamepad*> gamepads = {};
 	void AddGamepad(int joystickID);
 	void RemoveGamepad(int joystickID);
+
+	std::vector<int> mouseWheelMoves = {};
 
 private:
 	SDL3Backend* backend = nullptr;

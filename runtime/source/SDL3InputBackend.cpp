@@ -104,15 +104,16 @@ void SDL3InputBackend::SetMouseY(int y)
 	SDL_WarpMouseInWindow(window, windowX, windowY);
 }
 
-int SDL3InputBackend::GetMouseWheelMove()
+std::vector<int> SDL3InputBackend::TakeMouseWheelMoves()
 {
-	SDL_Event event;
-	while (SDL_PollEvent(&event)) {
-		if (event.type == SDL_EVENT_MOUSE_WHEEL) {
-			return event.wheel.y;
-		}
-	}
-	return 0;
+	std::vector<int> moves;
+	moves.swap(mouseWheelMoves);
+
+#ifdef NUCLEAR_DEBUG_UI
+	if (DEBUG_UI.IsEnabled() && ImGui::GetIO().WantCaptureMouse) return {};
+#endif
+
+	return moves;
 }
 
 uint32_t SDL3InputBackend::GetMouseState()

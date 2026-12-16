@@ -49,7 +49,7 @@ public class ExpressionConverter
 		//Keyboard / Mouse
 		{ (ObjectType.Keyboard, 0), _ => "CValue(GetMouseX())" }, // XMouse
 		{ (ObjectType.Keyboard, 1), _ => "CValue(GetMouseY())" }, // YMouse
-		{ (ObjectType.Keyboard, 2), _ => "Application::Instance().GetInput()->GetMouseWheelMove()" }, // WheelDelta
+		{ (ObjectType.Keyboard, 2), _ => "CValue(Application::Instance().GetInput()->GetMouseWheelDelta())" }, // WheelDelta
 
 		//Create
 		{ (ObjectType.Create, 0), _ => $"CValue(ObjectInstances.size())" }, // Total Objects

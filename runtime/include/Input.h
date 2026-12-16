@@ -33,7 +33,11 @@ public:
 
 	int GetMouseX();
 	int GetMouseY();
+	const std::vector<int>& GetMouseWheelMoves();
+	void SetMouseWheelMove(int move);
 	int GetMouseWheelMove();
+	int GetMouseWheelDelta();
+	void ResetMouseWheelDelta();
 	bool IsMouseButtonDown(int button);
 	bool IsMouseButtonPressed(int button, bool doubleClick = false);
 
@@ -43,6 +47,9 @@ private:
 
 	uint32_t currentMouseState;
 	uint32_t previousMouseState;
+	std::vector<int> mouseWheelMoves;
+	int mouseWheelMove = 0;
+	int mouseWheelDelta = 0;
 
 	int lastClickMouseX = 0;
 	int lastClickMouseY = 0;

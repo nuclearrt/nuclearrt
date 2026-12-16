@@ -130,7 +130,10 @@ void Application::Loop()
 void Application::Run()
 {
 #ifdef PLATFORM_WEB
-	emscripten_set_main_loop([]() { Application::Instance().Loop(); }, appData->GetTargetFPS(), 1);
+	emscripten_set_main_loop([]() {
+		Application::Instance().GetBackend()->platform->ShouldQuit();
+		Application::Instance().Loop();
+	}, appData->GetTargetFPS(), 1);
 #else
 	double timeLeft = 0.0;
 	auto lastTime = std::chrono::steady_clock::now();
@@ -262,6 +265,7 @@ void Application::LoadFrame(int frameIndex, bool saveGlobalData)
 	currentFrame = std::move(newFrame);
 
 	frameEnding = false;
+	input->ResetMouseWheelDelta();
 	currentFrame->Initialize();
 	
 	// apply global object data to new frame

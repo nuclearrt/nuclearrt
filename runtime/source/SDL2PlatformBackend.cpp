@@ -67,6 +67,10 @@ bool SDL2PlatformBackend::ShouldQuit()
 			backend->GetInput()->RemoveGamepad(event.cdevice.which);
 		}
 
+		if (event.type == SDL_MOUSEWHEEL && event.wheel.y != 0) {
+			backend->GetInput()->mouseWheelMoves.push_back(event.wheel.y * 120);
+		}
+
 		if (event.type == SDL_WINDOWEVENT) {
 			if (event.window.event == SDL_WINDOWEVENT_FOCUS_GAINED) {
 				windowFocused = true;

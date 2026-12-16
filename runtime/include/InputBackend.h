@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstdint>
+#include <vector>
 
 class InputBackend {
 public:
@@ -12,7 +13,7 @@ public:
 	virtual int GetMouseY() { return 0; }
 	virtual void SetMouseX(int x) {}
 	virtual void SetMouseY(int y) {}
-	virtual int GetMouseWheelMove() { return 0; }
+	virtual std::vector<int> TakeMouseWheelMoves() { return {}; }
 	virtual uint32_t GetMouseState() { return 0; }
 	virtual void HideMouseCursor() {}
 	virtual void ShowMouseCursor() {}

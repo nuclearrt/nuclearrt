@@ -106,6 +106,12 @@ void Frame::DispatchTrueEvents()
 		GenerateEvent(-6, -7); // Upon clicking on object
 	}
 
+	for (int move : input->GetMouseWheelMoves())
+	{
+		input->SetMouseWheelMove(move);
+		GenerateEvent(-6, move > 0 ? -11 : -12); // Upon mouse wheel up / down
+	}
+
 	for (int player = 0; player < 4; player++)
 	{
 		if (input->IsControlsPressed(player, 0xFF))

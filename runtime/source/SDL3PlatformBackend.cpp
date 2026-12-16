@@ -2,6 +2,7 @@
 
 #include "SDL3PlatformBackend.h"
 
+#include <cmath>
 #include <string>
 #include <iostream>
 #include <SDL3/SDL.h>
@@ -60,6 +61,10 @@ bool SDL3PlatformBackend::ShouldQuit()
 				break;
 			case SDL_EVENT_QUIT:
 				return true;
+			case SDL_EVENT_MOUSE_WHEEL:
+				if (int move = static_cast<int>(std::lround(event.wheel.y * 120)))
+					backend->GetInput()->mouseWheelMoves.push_back(move);
+				break;
 			case SDL_EVENT_GAMEPAD_ADDED:
 				backend->GetInput()->AddGamepad(event.gdevice.which);
 				break;

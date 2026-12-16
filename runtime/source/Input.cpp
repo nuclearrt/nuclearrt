@@ -4,6 +4,7 @@
 #include "InputBackend.h"
 #include "PlatformBackend.h"
 
+#include <algorithm>
 #include <cstring>
 
 void Input::Update()
@@ -13,6 +14,18 @@ void Input::Update()
 
 	previousMouseState = currentMouseState;
 	currentMouseState = Application::Instance().GetBackend()->input->GetMouseState();
+
+	mouseWheelMoves.clear();
+	for (int move : Application::Instance().GetBackend()->input->TakeMouseWheelMoves())
+	{
+		while (move != 0)
+		{
+			int notch = std::clamp(move, -120, 120);
+			mouseWheelMoves.push_back(notch);
+			move -= notch;
+		}
+	}
+	mouseWheelMove = 0;
 
 	doubleClickButton = -1;
 
@@ -68,6 +81,9 @@ void Input::Reset()
 
 	previousMouseState = 0;
 	currentMouseState = 0;
+	mouseWheelMoves.clear();
+	mouseWheelMove = 0;
+	mouseWheelDelta = 0;
 	lastClickMouseX = 0;
 	lastClickMouseY = 0;
 	lastClickButton = -1;
@@ -209,9 +225,30 @@ int Input::GetMouseY()
 	return Application::Instance().GetBackend()->input->GetMouseY();
 }
 
+const std::vector<int>& Input::GetMouseWheelMoves()
+{
+	return mouseWheelMoves;
+}
+
+void Input::SetMouseWheelMove(int move)
+{
+	mouseWheelMove = move;
+	mouseWheelDelta = move;
+}
+
 int Input::GetMouseWheelMove()
 {
-	return Application::Instance().GetBackend()->input->GetMouseWheelMove();
+	return mouseWheelMove;
+}
+
+int Input::GetMouseWheelDelta()
+{
+	return mouseWheelDelta;
+}
+
+void Input::ResetMouseWheelDelta()
+{
+	mouseWheelDelta = 0;
 }
 
 bool Input::IsMouseButtonDown(int button)
