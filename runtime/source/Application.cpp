@@ -166,16 +166,9 @@ void Application::Run()
 
 void Application::QueueStateChange(GameState newState, int frameIndex)
 {
-	if (newState == GameState::JumpToFrame) 
+	if (newState == GameState::JumpToFrame && frameIndex < 0)
 	{
-		if (frameIndex < 0)
-		{
-			return;
-		}
-		else if (frameIndex >= FrameFactory::GetFrameCount())
-		{
-			frameIndex = FrameFactory::GetFrameCount() - 1;
-		}
+		return;
 	}
 
 	currentState = newState;
@@ -213,6 +206,15 @@ bool Application::RandomChance(CValue chance, CValue max)
 	return RandomChance(chance.GetIntValue(), max.GetIntValue());
 }
 
+int Application::FindFrame(int frameIndex, int step) const
+{
+	while (frameIndex >= 0 && frameIndex < FrameFactory::GetFrameCount() && FrameFactory::CreateFrame(frameIndex) == nullptr)
+	{
+		frameIndex += step;
+	}
+	return frameIndex;
+}
+
 void Application::LoadFrame(int frameIndex, bool saveGlobalData)
 {
 	if (frameIndex < 0)
@@ -246,19 +248,18 @@ void Application::LoadFrame(int frameIndex, bool saveGlobalData)
 		}
 	}
 
-	// going past the last frame ends the application
-	if (frameIndex >= FrameFactory::GetFrameCount())
+	std::unique_ptr<Frame> newFrame = FrameFactory::CreateFrame(frameIndex);
+
+	// going to a frame that doesn't exist ends the application
+	if (newFrame == nullptr)
 	{
 		TriggerEndOfApplication();
-	}
-
-	currentFrame = FrameFactory::CreateFrame(frameIndex);
-
-	if (currentFrame == nullptr)
-	{
+		currentFrame = nullptr;
 		QueueStateChange(GameState::EndApplication);
 		return;
 	}
+
+	currentFrame = std::move(newFrame);
 
 	frameEnding = false;
 	currentFrame->Initialize();
@@ -579,7 +580,7 @@ void Application::RunState()
 		case GameState::RestartApplication:
 			fadeOutCompleted = false;
 			ResetGlobalData();
-			LoadFrame(0, false);
+			LoadFrame(-1, false);
 			currentState = GameState::StartOfFrame;
 			break;
 		case GameState::StartOfFrame:
@@ -587,12 +588,12 @@ void Application::RunState()
 			break;
 		case GameState::NextFrame:
 			fadeOutCompleted = false;
-			LoadFrame(currentFrame->Index + 1);
+			LoadFrame(FindFrame(currentFrame->Index + 1, 1));
 			currentState = GameState::StartOfFrame;
 			break;
 		case GameState::PreviousFrame:
 			fadeOutCompleted = false;
-			LoadFrame(currentFrame->Index - 1);
+			LoadFrame(FindFrame(currentFrame->Index - 1, -1));
 			currentState = GameState::StartOfFrame;
 			break;
 		case GameState::JumpToFrame:

@@ -79,6 +79,7 @@ private:
 	
 	std::unique_ptr<Frame> currentFrame;
 	void LoadFrame(int frameIndex, bool saveGlobalData = true);
+	int FindFrame(int frameIndex, int step) const;
 	void ResetGlobalData();
 
 	GameState currentState;

@@ -27,9 +27,12 @@ public class FrameExporter : BaseExporter
 
 		string frameIncludes = "";
 		string frameCases = "";
+		var currentFrames = new HashSet<string>();
 
 		for (int i = 0; i < GameData.Frames.Count; i++)
 		{
+			if (GameData.Frames[i].flags.GetFlag("DontInclude")) continue;
+
 			Logger.Log($"Exporting frame {GameData.Frames[i].name} ({i + 1}/{GameData.Frames.Count})...");
 			_exporter.CurrentFrame = i;
 
@@ -37,6 +40,7 @@ public class FrameExporter : BaseExporter
 			var frameHeader = ProcessFrameHeader(frameHeaderTemplate, i);
 
 			// write frame files
+			currentFrames.Add($"GeneratedFrame{i}");
 			SaveFile(Path.Combine(OutputPath.FullName, "include", $"GeneratedFrame{i}.h"), frameHeader);
 			SaveFile(Path.Combine(OutputPath.FullName, "source", $"GeneratedFrame{i}.cpp"), frameCpp);
 
@@ -46,7 +50,6 @@ public class FrameExporter : BaseExporter
 		}
 
 		// delete left over frames
-		var currentFrames = Enumerable.Range(0, GameData.Frames.Count).Select(i => $"GeneratedFrame{i}").ToHashSet();
 		foreach (var folder in new[] { "include", "source" })
 		{
 			foreach (var file in Directory.GetFiles(Path.Combine(OutputPath.FullName, folder), "GeneratedFrame*"))
