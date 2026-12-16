@@ -45,6 +45,16 @@ public class FrameExporter : BaseExporter
 			frameCases += $"        case {i}:\n            return std::make_unique<GeneratedFrame{i}>();\n";
 		}
 
+		// delete left over frames
+		var currentFrames = Enumerable.Range(0, GameData.Frames.Count).Select(i => $"GeneratedFrame{i}").ToHashSet();
+		foreach (var folder in new[] { "include", "source" })
+		{
+			foreach (var file in Directory.GetFiles(Path.Combine(OutputPath.FullName, folder), "GeneratedFrame*"))
+			{
+				if (!currentFrames.Contains(Path.GetFileNameWithoutExtension(file))) File.Delete(file);
+			}
+		}
+
 		// write factory implementation
 		string frameFactoryCpp = frameFactoryCppTemplate.Replace("{{ FRAME_INCLUDES }}", frameIncludes);
 		frameFactoryCpp = frameFactoryCpp.Replace("{{ FRAME_CASES }}", frameCases);
