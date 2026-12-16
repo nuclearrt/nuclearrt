@@ -53,7 +53,7 @@ public abstract class ExtensionExporter
 
 	public virtual string ExportCondition(EventBase eventBase, int conditionNum, ref string nextLabel, ref int orIndex, Dictionary<string, object>? parameters = null, string ifStatement = "if (", bool isGlobal = false)
 	{
-		return $"// Extension condition {ExtensionName}:{conditionNum} not implemented";
+		return $"// Extension condition {ExtensionName}:{conditionNum} not implemented\ngoto {nextLabel};";
 	}
 
 	public virtual string ExportAction(EventBase eventBase, int actionNum, ref string nextLabel, ref int orIndex, Dictionary<string, object>? parameters = null, bool isGlobal = false)
@@ -76,15 +76,39 @@ public abstract class ExtensionExporter
 		return parameters;
 	}
 
-	protected string GetExtensionInstance(int objectInfo, int objectType)
+	protected string GetExtensionInstance(Expression expression, EventBase? eventBase)
 	{
-		string selector = GetSelector(objectInfo, objectType);
-		return $"(({CppClassName}*)*({selector}.begin()))";
+		if (ExpressionConverter.UseInstance(expression, eventBase))
+			return GetExtensionInstanceLoop();
+
+		return $"(({CppClassName}*)*({GetSelector(expression.ObjectInfo, expression.ObjectType)}.begin()))";
 	}
 
 	protected string GetExtensionInstanceLoop()
 	{
 		return $"(({CppClassName}*)instance)";
+	}
+
+	protected string ForEachInstance(EventBase eventBase, string call)
+	{
+		StringBuilder result = new();
+		result.AppendLine($"for (ObjectIterator it({GetSelector(eventBase.ObjectInfo, eventBase.ObjectType)}); !it.end(); ++it) {{");
+		result.AppendLine($"    auto instance = *it;");
+		result.AppendLine($"    {GetExtensionInstanceLoop()}->{call};");
+		result.AppendLine("}");
+		return result.ToString();
+	}
+
+	protected string FilterInstances(EventBase eventBase, string ifStatement, string nextLabel, string check)
+	{
+		string selector = GetSelector(eventBase.ObjectInfo, eventBase.ObjectType);
+		StringBuilder result = new();
+		result.AppendLine($"for (ObjectIterator it({selector}); !it.end(); ++it) {{");
+		result.AppendLine($"    auto instance = *it;");
+		result.AppendLine($"    {ifStatement} ({GetExtensionInstanceLoop()}->{check})) it.deselect();");
+		result.AppendLine("}");
+		result.AppendLine($"if ({selector}.Count() == 0) goto {nextLabel};");
+		return result.ToString();
 	}
 
 	public string GetSelector(int objectInfo, int objectType)

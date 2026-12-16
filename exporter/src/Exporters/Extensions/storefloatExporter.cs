@@ -52,10 +52,10 @@ public class storefloatExporter : ExtensionExporter
 		switch (expression.Num)
 		{
 			case 0: // Float to Long
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->FloatToLong(";
+				result = $"{GetExtensionInstance(expression, eventBase)}->FloatToLong(";
 				break;
 			case 1: // Long to Float
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->LongToFloat(";
+				result = $"{GetExtensionInstance(expression, eventBase)}->LongToFloat(";
 				break;
 			default:
 				return null;

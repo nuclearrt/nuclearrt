@@ -20,55 +20,55 @@ public class XBOXGamepadExporter : ExtensionExporter
 		switch (conditionNum)
 		{
 			case 1: // Gamepad is connected
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->GamepadIsConnected({EvaluateExpression(eventBase, 0)})) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, $"GamepadIsConnected({EvaluateExpression(eventBase, 0)})"));
 				break;
 			case 2: // Button A pressed
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ButtonAPressed({EvaluateExpression(eventBase, 0)})) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, $"ButtonAPressed({EvaluateExpression(eventBase, 0)})"));
 				break;
 			case 3: // Button B pressed
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ButtonBPressed({EvaluateExpression(eventBase, 0)})) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, $"ButtonBPressed({EvaluateExpression(eventBase, 0)})"));
 				break;
 			case 4: // Button X pressed
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ButtonXPressed({EvaluateExpression(eventBase, 0)})) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, $"ButtonXPressed({EvaluateExpression(eventBase, 0)})"));
 				break;
 			case 5: // Button Y pressed
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ButtonYPressed({EvaluateExpression(eventBase, 0)})) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, $"ButtonYPressed({EvaluateExpression(eventBase, 0)})"));
 				break;
 			case 6: // Button Back pressed
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ButtonBackPressed({EvaluateExpression(eventBase, 0)})) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, $"ButtonBackPressed({EvaluateExpression(eventBase, 0)})"));
 				break;
 			case 8: // Button Left Shoulder pressed
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ButtonLeftShoulderPressed({EvaluateExpression(eventBase, 0)})) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, $"ButtonLeftShoulderPressed({EvaluateExpression(eventBase, 0)})"));
 				break;
 			case 9: // Button Left Stick pressed
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ButtonLeftStickPressed({EvaluateExpression(eventBase, 0)})) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, $"ButtonLeftStickPressed({EvaluateExpression(eventBase, 0)})"));
 				break;
 			case 10: // Button Right Shoulder pressed
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ButtonRightShoulderPressed({EvaluateExpression(eventBase, 0)})) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, $"ButtonRightShoulderPressed({EvaluateExpression(eventBase, 0)})"));
 				break;
 			case 11: // Button Right Stick pressed
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ButtonRightStickPressed({EvaluateExpression(eventBase, 0)})) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, $"ButtonRightStickPressed({EvaluateExpression(eventBase, 0)})"));
 				break;
 			case 12: // Button Start pressed
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ButtonStartPressed({EvaluateExpression(eventBase, 0)})) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, $"ButtonStartPressed({EvaluateExpression(eventBase, 0)})"));
 				break;
 			case 13: // DPad Up pressed
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->DPadUpPressed({EvaluateExpression(eventBase, 0)})) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, $"DPadUpPressed({EvaluateExpression(eventBase, 0)})"));
 				break;
 			case 14: // DPad Down pressed
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->DPadDownPressed({EvaluateExpression(eventBase, 0)})) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, $"DPadDownPressed({EvaluateExpression(eventBase, 0)})"));
 				break;
 			case 15: // DPad Left pressed
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->DPadLeftPressed({EvaluateExpression(eventBase, 0)})) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, $"DPadLeftPressed({EvaluateExpression(eventBase, 0)})"));
 				break;
 			case 16: // DPad Right pressed
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->DPadRightPressed({EvaluateExpression(eventBase, 0)})) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, $"DPadRightPressed({EvaluateExpression(eventBase, 0)})"));
 				break;
 			case 17: // Button pressed
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ButtonPressed({EvaluateExpression(eventBase, 0)}, {EvaluateExpression(eventBase, 1)})) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, $"ButtonPressed({EvaluateExpression(eventBase, 0)}, {EvaluateExpression(eventBase, 1)})"));
 				break;
 			case 18: // Any button pressed
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->AnyButtonPressed({EvaluateExpression(eventBase, 0)})) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, $"AnyButtonPressed({EvaluateExpression(eventBase, 0)})"));
 				break;
 			default:
 				result.AppendLine($"// XBOX Gamepad condition {conditionNum} not implemented");
@@ -86,7 +86,7 @@ public class XBOXGamepadExporter : ExtensionExporter
 		switch (actionNum)
 		{
 			case 0: // Vibrate
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->Vibrate({EvaluateExpression(eventBase, 0)}, {EvaluateExpression(eventBase, 1)}, {EvaluateExpression(eventBase, 2)}, {EvaluateExpression(eventBase, 3)});");
+				result.Append(ForEachInstance(eventBase, $"Vibrate({EvaluateExpression(eventBase, 0)}, {EvaluateExpression(eventBase, 1)}, {EvaluateExpression(eventBase, 2)}, {EvaluateExpression(eventBase, 3)})"));
 				break;
 			default:
 				result.AppendLine($"// XBOX Gamepad action {actionNum} not implemented");
@@ -103,70 +103,70 @@ public class XBOXGamepadExporter : ExtensionExporter
 		switch (expression.Num)
 		{
 			case 0: // StickLeftH
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->StickLeftH(";
+				result = $"{GetExtensionInstance(expression, eventBase)}->StickLeftH(";
 				break;
 			case 1: // StickLeftV
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->StickLeftV(";
+				result = $"{GetExtensionInstance(expression, eventBase)}->StickLeftV(";
 				break;
 			case 2: // StickRightH
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->StickRightH(";
+				result = $"{GetExtensionInstance(expression, eventBase)}->StickRightH(";
 				break;
 			case 3: // StickRightV
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->StickRightV(";
+				result = $"{GetExtensionInstance(expression, eventBase)}->StickRightV(";
 				break;
 			case 4: // TriggerLeft
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->TriggerLeft(";
+				result = $"{GetExtensionInstance(expression, eventBase)}->TriggerLeft(";
 				break;
 			case 5: // TriggerRight
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->TriggerRight(";
+				result = $"{GetExtensionInstance(expression, eventBase)}->TriggerRight(";
 				break;
 			case 6: // Button A
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->ButtonPressedSpecificExpression(0,";
+				result = $"{GetExtensionInstance(expression, eventBase)}->ButtonPressedSpecificExpression(0,";
 				break;
 			case 7: // Button B
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->ButtonPressedSpecificExpression(1,";
+				result = $"{GetExtensionInstance(expression, eventBase)}->ButtonPressedSpecificExpression(1,";
 				break;
 			case 8: // Button X
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->ButtonPressedSpecificExpression(2,";
+				result = $"{GetExtensionInstance(expression, eventBase)}->ButtonPressedSpecificExpression(2,";
 				break;
 			case 9: // Button Y
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->ButtonPressedSpecificExpression(3,";
+				result = $"{GetExtensionInstance(expression, eventBase)}->ButtonPressedSpecificExpression(3,";
 				break;
 			case 10: // Button Back
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->ButtonPressedSpecificExpression(6,";
+				result = $"{GetExtensionInstance(expression, eventBase)}->ButtonPressedSpecificExpression(6,";
 				break;
 			case 12: // Left shoulder
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->ButtonPressedSpecificExpression(4,";
+				result = $"{GetExtensionInstance(expression, eventBase)}->ButtonPressedSpecificExpression(4,";
 				break;
 			case 13: // Left stick
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->ButtonPressedSpecificExpression(8,";
+				result = $"{GetExtensionInstance(expression, eventBase)}->ButtonPressedSpecificExpression(8,";
 				break;
 			case 14: // Right shoulder
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->ButtonPressedSpecificExpression(5,";
+				result = $"{GetExtensionInstance(expression, eventBase)}->ButtonPressedSpecificExpression(5,";
 				break;
 			case 15: // Right stick
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->ButtonPressedSpecificExpression(9,";
+				result = $"{GetExtensionInstance(expression, eventBase)}->ButtonPressedSpecificExpression(9,";
 				break;
 			case 16: // Button Start
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->ButtonPressedSpecificExpression(7,";
+				result = $"{GetExtensionInstance(expression, eventBase)}->ButtonPressedSpecificExpression(7,";
 				break;
 			case 17: // DPad Up
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->ButtonPressedSpecificExpression(10,";
+				result = $"{GetExtensionInstance(expression, eventBase)}->ButtonPressedSpecificExpression(10,";
 				break;
 			case 18: // DPad Down
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->ButtonPressedSpecificExpression(11,";
+				result = $"{GetExtensionInstance(expression, eventBase)}->ButtonPressedSpecificExpression(11,";
 				break;
 			case 19: // DPad Left
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->ButtonPressedSpecificExpression(12,";
+				result = $"{GetExtensionInstance(expression, eventBase)}->ButtonPressedSpecificExpression(12,";
 				break;
 			case 20: // DPad Right
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->ButtonPressedSpecificExpression(13,";
+				result = $"{GetExtensionInstance(expression, eventBase)}->ButtonPressedSpecificExpression(13,";
 				break;
 			case 21: // Button pressed
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->ButtonPressedExpression(";
+				result = $"{GetExtensionInstance(expression, eventBase)}->ButtonPressedExpression(";
 				break;
 			case 22: // Find pressed button
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->FindPressedButton(";
+				result = $"{GetExtensionInstance(expression, eventBase)}->FindPressedButton(";
 				break;
 			default:
 				return null;

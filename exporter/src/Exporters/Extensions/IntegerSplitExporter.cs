@@ -52,13 +52,13 @@ public class IntegerSplitExporter : ExtensionExporter
 		switch (expression.Num)
 		{
 			case 0:
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->LoWord(";
+				result = $"{GetExtensionInstance(expression, eventBase)}->LoWord(";
 				break;
 			case 1:
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->HiWord(";
+				result = $"{GetExtensionInstance(expression, eventBase)}->HiWord(";
 				break;
 			case 2:
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->MakeLong(";
+				result = $"{GetExtensionInstance(expression, eventBase)}->MakeLong(";
 				break;
 			default:
 				return null;

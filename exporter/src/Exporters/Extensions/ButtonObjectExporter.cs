@@ -35,11 +35,7 @@ public class ButtonObjectExporter : ExtensionExporter
 		switch (conditionNum)
 		{
 			case 2: // "Button is clicked" condition
-				result.AppendLine($"for (ObjectIterator it({GetSelector(eventBase.ObjectInfo, eventBase.ObjectType)}); !it.end(); ++it) {{");
-				result.AppendLine($"    auto instance = *it;");
-				result.AppendLine($"    {ifStatement} {GetExtensionInstanceLoop()}->IsClicked()) it.deselect();");
-				result.AppendLine("}");
-				result.AppendLine($"if ({GetSelector(eventBase.ObjectInfo, eventBase.ObjectType)}.Count() == 0) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, "IsClicked()"));
 				break;
 
 			default:
@@ -58,28 +54,16 @@ public class ButtonObjectExporter : ExtensionExporter
 		switch (actionNum)
 		{
 			case 1: // Show button
-				result.AppendLine($"for (ObjectIterator it({GetSelector(eventBase.ObjectInfo, eventBase.ObjectType)}); !it.end(); ++it) {{");
-				result.AppendLine($"    auto instance = *it;");
-				result.AppendLine($"    {GetExtensionInstanceLoop()}->SetShown(true);");
-				result.AppendLine("}");
+				result.Append(ForEachInstance(eventBase, "SetShown(true)"));
 				break;
 			case 2: // Hide button
-				result.AppendLine($"for (ObjectIterator it({GetSelector(eventBase.ObjectInfo, eventBase.ObjectType)}); !it.end(); ++it) {{");
-				result.AppendLine($"    auto instance = *it;");
-				result.AppendLine($"    {GetExtensionInstanceLoop()}->SetShown(false);");
-				result.AppendLine("}");
+				result.Append(ForEachInstance(eventBase, "SetShown(false)"));
 				break;
 			case 3: // Enable button
-				result.AppendLine($"for (ObjectIterator it({GetSelector(eventBase.ObjectInfo, eventBase.ObjectType)}); !it.end(); ++it) {{");
-				result.AppendLine($"    auto instance = *it;");
-				result.AppendLine($"    {GetExtensionInstanceLoop()}->SetEnabled(true);");
-				result.AppendLine("}");
+				result.Append(ForEachInstance(eventBase, "SetEnabled(true)"));
 				break;
 			case 4: // Disable button
-				result.AppendLine($"for (ObjectIterator it({GetSelector(eventBase.ObjectInfo, eventBase.ObjectType)}); !it.end(); ++it) {{");
-				result.AppendLine($"    auto instance = *it;");
-				result.AppendLine($"    {GetExtensionInstanceLoop()}->SetEnabled(false);");
-				result.AppendLine("}");
+				result.Append(ForEachInstance(eventBase, "SetEnabled(false)"));
 				break;
 			default:
 				result.AppendLine($"// Button action {actionNum} not implemented");

@@ -23,34 +23,34 @@ public class KcRuntimeExporter : ExtensionExporter
 		switch (conditionNum)
 		{
 			case 0:
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}-IsRuntimeAnaconda()) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, "IsRuntimeAnaconda()"));
 				break;
 			case 1:
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->IsRuntimeAndroid()) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, "IsRuntimeAndroid()"));
 				break;
 			case 2:
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->IsRuntimeExeStandard()) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, "IsRuntimeExeStandard()"));
 				break;
 			case 3:
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->IsRuntimeExeHwa()) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, "IsRuntimeExeHwa()"));
 				break;
 			case 4:
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->IsRuntimeiOS()) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, "IsRuntimeiOS()"));
 				break;
 			case 5:
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->IsRuntimeJava()) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, "IsRuntimeJava()"));
 				break;
 			case 6:
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->IsRuntimeJavaMobile()) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, "IsRuntimeJavaMobile()"));
 				break;
 			case 7:
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->IsRuntimeMac()) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, "IsRuntimeMac()"));
 				break;
 			case 8:
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->IsRuntimeSwf()) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, "IsRuntimeSwf()"));
 				break;
 			case 9:
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->IsRuntimeXna()) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, "IsRuntimeXna()"));
 				break;
 			default:
 				result.AppendLine($"// Runtime object condition {conditionNum} not implemented");
@@ -82,7 +82,7 @@ public class KcRuntimeExporter : ExtensionExporter
 		switch (expression.Num)
 		{
 			case 0: // Get Runtime Name
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->GetRuntimeName(";
+				result = $"{GetExtensionInstance(expression, eventBase)}->GetRuntimeName(";
 				break;
 			default:
 				return null;

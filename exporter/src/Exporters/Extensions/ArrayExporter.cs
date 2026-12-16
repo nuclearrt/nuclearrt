@@ -29,25 +29,13 @@ public class ArrayExporter : ExtensionExporter
 		switch (conditionNum)
 		{
 			case 0: // Is the index to the X dimension at end?
-				result.AppendLine($"for (ObjectIterator it({GetSelector(eventBase.ObjectInfo, eventBase.ObjectType)}); !it.end(); ++it) {{");
-				result.AppendLine($"    auto instance = *it;");
-				result.AppendLine($"    {ifStatement} {GetExtensionInstanceLoop()}->Data->IsXAtEnd()) it.deselect();");
-				result.AppendLine("}");
-				result.AppendLine($"if ({GetSelector(eventBase.ObjectInfo, eventBase.ObjectType)}.Count() == 0) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, "Data->IsXAtEnd()"));
 				break;
 			case 1: // Is the index to the Y dimension at end?
-				result.AppendLine($"for (ObjectIterator it({GetSelector(eventBase.ObjectInfo, eventBase.ObjectType)}); !it.end(); ++it) {{");
-				result.AppendLine($"    auto instance = *it;");
-				result.AppendLine($"    {ifStatement} {GetExtensionInstanceLoop()}->Data->IsYAtEnd()) it.deselect();");
-				result.AppendLine("}");
-				result.AppendLine($"if ({GetSelector(eventBase.ObjectInfo, eventBase.ObjectType)}.Count() == 0) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, "Data->IsYAtEnd()"));
 				break;
 			case 2: // Is the index to the Z dimension at end?
-				result.AppendLine($"for (ObjectIterator it({GetSelector(eventBase.ObjectInfo, eventBase.ObjectType)}); !it.end(); ++it) {{");
-				result.AppendLine($"    auto instance = *it;");
-				result.AppendLine($"    {ifStatement} {GetExtensionInstanceLoop()}->Data->IsZAtEnd()) it.deselect();");
-				result.AppendLine("}");
-				result.AppendLine($"if ({GetSelector(eventBase.ObjectInfo, eventBase.ObjectType)}.Count() == 0) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, "Data->IsZAtEnd()"));
 				break;
 			default:
 				result.AppendLine($"// Array condition {conditionNum} not implemented");
@@ -65,47 +53,47 @@ public class ArrayExporter : ExtensionExporter
 		switch (actionNum)
 		{
 			case 0: // Set Index A
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->Data->SetIndexA({EvaluateExpression(eventBase, 0)});");
+				result.Append(ForEachInstance(eventBase, $"Data->SetIndexA({EvaluateExpression(eventBase, 0)})"));
 				break;
 			case 1: // Set Index B
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->Data->SetIndexB({EvaluateExpression(eventBase, 0)});");
+				result.Append(ForEachInstance(eventBase, $"Data->SetIndexB({EvaluateExpression(eventBase, 0)})"));
 				break;
 			case 2: // Set Index C
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->Data->SetIndexC({EvaluateExpression(eventBase, 0)});");
+				result.Append(ForEachInstance(eventBase, $"Data->SetIndexC({EvaluateExpression(eventBase, 0)})"));
 				break;
 			case 3: // Add Index A
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->Data->AddIndexA();");
+				result.Append(ForEachInstance(eventBase, "Data->AddIndexA()"));
 				break;
 			case 4: // Add Index B
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->Data->AddIndexB();");
+				result.Append(ForEachInstance(eventBase, "Data->AddIndexB()"));
 				break;
 			case 5: // Add Index C
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->Data->AddIndexC();");
+				result.Append(ForEachInstance(eventBase, "Data->AddIndexC()"));
 				break;
 			case 6: // Write Value at Index
 			case 7: // Write String at Index
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->Data->WriteValueAtIndex({EvaluateExpression(eventBase, 0)});");
+				result.Append(ForEachInstance(eventBase, $"Data->WriteValueAtIndex({EvaluateExpression(eventBase, 0)})"));
 				break;
 			case 8: // Clear
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->Data->Clear();");
+				result.Append(ForEachInstance(eventBase, "Data->Clear()"));
 				break;
 			case 9: // Load
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->Data->Load({EvaluateExpression(eventBase, 0)}.GetStringValue());");
+				result.Append(ForEachInstance(eventBase, $"Data->Load({EvaluateExpression(eventBase, 0)}.GetStringValue())"));
 				break;
 			case 11: // Save
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->Data->Save({EvaluateExpression(eventBase, 0)}.GetStringValue());");
+				result.Append(ForEachInstance(eventBase, $"Data->Save({EvaluateExpression(eventBase, 0)}.GetStringValue())"));
 				break;
 			case 13: // Write Value at X
 			case 16: // Write String at X
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->Data->WriteX({EvaluateExpression(eventBase, 1)}, {EvaluateExpression(eventBase, 0)});");
+				result.Append(ForEachInstance(eventBase, $"Data->WriteX({EvaluateExpression(eventBase, 1)}, {EvaluateExpression(eventBase, 0)})"));
 				break;
 			case 14: // Write Value at XY
 			case 17: // Write String at XY
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->Data->WriteXY({EvaluateExpression(eventBase, 1)}, {EvaluateExpression(eventBase, 2)}, {EvaluateExpression(eventBase, 0)});");
+				result.Append(ForEachInstance(eventBase, $"Data->WriteXY({EvaluateExpression(eventBase, 1)}, {EvaluateExpression(eventBase, 2)}, {EvaluateExpression(eventBase, 0)})"));
 				break;
 			case 15: // Write Value at XYZ
 			case 18: // Write String at XYZ
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->Data->WriteXYZ({EvaluateExpression(eventBase, 1)}, {EvaluateExpression(eventBase, 2)}, {EvaluateExpression(eventBase, 3)}, {EvaluateExpression(eventBase, 0)});");
+				result.Append(ForEachInstance(eventBase, $"Data->WriteXYZ({EvaluateExpression(eventBase, 1)}, {EvaluateExpression(eventBase, 2)}, {EvaluateExpression(eventBase, 3)}, {EvaluateExpression(eventBase, 0)})"));
 				break;
 			default:
 				result.AppendLine($"// Array action {actionNum} not implemented");
@@ -122,38 +110,38 @@ public class ArrayExporter : ExtensionExporter
 		switch (expression.Num)
 		{
 			case 0: // X Index
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->Data->GetXIndex()";
+				result = $"{GetExtensionInstance(expression, eventBase)}->Data->GetXIndex()";
 				break;
 			case 1: // Y Index
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->Data->GetYIndex()";
+				result = $"{GetExtensionInstance(expression, eventBase)}->Data->GetYIndex()";
 				break;
 			case 2: // Z Index
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->Data->GetZIndex()";
+				result = $"{GetExtensionInstance(expression, eventBase)}->Data->GetZIndex()";
 				break;
 			case 3: // Value at Index
 			case 4: // String at Index
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->Data->GetValueAtIndex()";
+				result = $"{GetExtensionInstance(expression, eventBase)}->Data->GetValueAtIndex()";
 				break;
 			case 5: // Value at X
 			case 8: // String at X
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->Data->GetValueAtX(";
+				result = $"{GetExtensionInstance(expression, eventBase)}->Data->GetValueAtX(";
 				break;
 			case 6: // Value at XY
 			case 9: // String at XY
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->Data->GetValueAtXY(";
+				result = $"{GetExtensionInstance(expression, eventBase)}->Data->GetValueAtXY(";
 				break;
 			case 7: // Value at XYZ
 			case 10: // String at XYZ
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->Data->GetValueAtXYZ(";
+				result = $"{GetExtensionInstance(expression, eventBase)}->Data->GetValueAtXYZ(";
 				break;
 			case 11: // X Dimension
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->Data->GetXDimension()";
+				result = $"{GetExtensionInstance(expression, eventBase)}->Data->GetXDimension()";
 				break;
 			case 12: // Y Dimension
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->Data->GetYDimension()";
+				result = $"{GetExtensionInstance(expression, eventBase)}->Data->GetYDimension()";
 				break;
 			case 13: // Z Dimension
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->Data->GetZDimension()";
+				result = $"{GetExtensionInstance(expression, eventBase)}->Data->GetZDimension()";
 				break;
 			default:
 				return null;

@@ -56,7 +56,7 @@ public class JoypadExporter : ExtensionExporter
 		}
 		else
 		{
-			result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->{method}) goto {nextLabel};");
+			result.Append(FilterInstances(eventBase, ifStatement, nextLabel, $"{method}"));
 		}
 
 		return result.ToString();
@@ -78,7 +78,7 @@ public class JoypadExporter : ExtensionExporter
 		if (method == null)
 			result.AppendLine($"// Joypad action {actionNum} not implemented");
 		else
-			result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->{method}({EvaluateExpression(eventBase, 0)});");
+			result.Append(ForEachInstance(eventBase, $"{method}({EvaluateExpression(eventBase, 0)})"));
 
 		return result.ToString();
 	}
@@ -108,6 +108,6 @@ public class JoypadExporter : ExtensionExporter
 		if (exp == null)
 			return null;
 
-		return $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->{exp}";
+		return $"{GetExtensionInstance(expression, eventBase)}->{exp}";
 	}
 }

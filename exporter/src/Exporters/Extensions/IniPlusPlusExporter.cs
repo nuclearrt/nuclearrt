@@ -62,20 +62,20 @@ public class IniPlusPlusExporter : ExtensionExporter
 		switch (conditionNum)
 		{
 			case 0:
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->CurrentGroupExists()) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, "CurrentGroupExists()"));
 				break;
 			case 1:
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->CurrentGroupItemExists({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)})) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, $"CurrentGroupItemExists({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)})"));
 				break;
 			// case 2:
 			//     return CurrentGroupCompareHashedItem(cnd);
 			// case 3:?
 			//     return GroupCompareHashedItem(cnd);
 			case 4:
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->GroupExists({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)})) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, $"GroupExists({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)})"));
 				break;
 			case 5:
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->GroupItemExists({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)}, {ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[1].Loader, eventBase)})) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, $"GroupItemExists({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)}, {ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[1].Loader, eventBase)})"));
 				break;
 			// case 18:
 			//     return HasUndo();
@@ -97,13 +97,13 @@ public class IniPlusPlusExporter : ExtensionExporter
 		switch (actionNum)
 		{
 			case 0:
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->SetCurrentGroup({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)});");
+				result.Append(ForEachInstance(eventBase, $"SetCurrentGroup({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)})"));
 				break;
 			case 1:
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->SetCurrentGroupItemValue({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)}, {ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[1].Loader, eventBase)}, {ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[2].Loader, eventBase)});");
+				result.Append(ForEachInstance(eventBase, $"SetCurrentGroupItemValue({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)}, {ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[1].Loader, eventBase)}, {ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[2].Loader, eventBase)})"));
 				break;
 			case 2:
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->SetCurrentGroupItemString({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)}, {ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[1].Loader, eventBase)});");
+				result.Append(ForEachInstance(eventBase, $"SetCurrentGroupItemString({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)}, {ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[1].Loader, eventBase)})"));
 				break;
 			// case 3:
 			// 	SetCurrentGroupItemStringHashed(act);
@@ -124,10 +124,10 @@ public class IniPlusPlusExporter : ExtensionExporter
 			// 	LoadGlobalValsInCurrentGroup();
 			// 	break;
 			case 9:
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->DeleteCurrentGroup();");
+				result.Append(ForEachInstance(eventBase, "DeleteCurrentGroup()"));
 				break;
 			case 10:
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->DeleteCurrentGroupItem({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)});");
+				result.Append(ForEachInstance(eventBase, $"DeleteCurrentGroupItem({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)})"));
 				break;
 			// case 11:
 			// 	RenameCurrentGroup(act);
@@ -139,10 +139,10 @@ public class IniPlusPlusExporter : ExtensionExporter
 			// 	MoveItemFromCurrentGroup(act);
 			// 	break;
 			case 14:
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->SetItemValue({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)}, {ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[1].Loader, eventBase)}, {ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[2].Loader, eventBase)}, {ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[3].Loader, eventBase)});");
+				result.Append(ForEachInstance(eventBase, $"SetItemValue({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)}, {ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[1].Loader, eventBase)}, {ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[2].Loader, eventBase)}, {ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[3].Loader, eventBase)})"));
 				break;
 			case 15:
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->SetItemString({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)}, {ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[1].Loader, eventBase)}, {ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[2].Loader, eventBase)});");
+				result.Append(ForEachInstance(eventBase, $"SetItemString({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)}, {ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[1].Loader, eventBase)}, {ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[2].Loader, eventBase)})"));
 				break;
 			// case 16:
 			// 	SetItemStringHashed(act);
@@ -181,10 +181,10 @@ public class IniPlusPlusExporter : ExtensionExporter
 			// 	CopyItem(act);
 			// 	break;
 			case 28:
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->DeleteGroup({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)});");
+				result.Append(ForEachInstance(eventBase, $"DeleteGroup({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)})"));
 				break;
 			case 29:
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->DeleteGroupItem({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)}, {ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[1].Loader, eventBase)});");
+				result.Append(ForEachInstance(eventBase, $"DeleteGroupItem({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)}, {ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[1].Loader, eventBase)})"));
 				break;
 			// case 30:
 			// 	DeleteMassItem(act);
@@ -193,10 +193,10 @@ public class IniPlusPlusExporter : ExtensionExporter
 			// 	DeleteWithPatterns(act);
 			// 	break;
 			case 32:
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ClearINI();");
+				result.Append(ForEachInstance(eventBase, "ClearINI()"));
 				break;
 			case 44:
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->Save();");
+				result.Append(ForEachInstance(eventBase, "Save()"));
 				break;
 			// case 79:
 			// 	Undo();
@@ -219,10 +219,10 @@ public class IniPlusPlusExporter : ExtensionExporter
 		switch (expression.Num)
 		{
 			case 0:
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->GetCurrentGroupItemValue(";
+				result = $"{GetExtensionInstance(expression, eventBase)}->GetCurrentGroupItemValue(";
 				break;
 			case 1:
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->GetCurrentGroupItemString(";
+				result = $"{GetExtensionInstance(expression, eventBase)}->GetCurrentGroupItemString(";
 				break;
 			// case 2:
 			// 	return Exp_GetCurrentGroupPositionX_Execute();
@@ -237,10 +237,10 @@ public class IniPlusPlusExporter : ExtensionExporter
 			// case 7:
 			// 	return Exp_GetCurrentGroupItemCount_Execute();
 			case 8:
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->GetItemValue(";
+				result = $"{GetExtensionInstance(expression, eventBase)}->GetItemValue(";
 				break;
 			case 9:
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->GetItemString(";
+				result = $"{GetExtensionInstance(expression, eventBase)}->GetItemString(";
 				break;
 			// case 10:
 			// 	return Exp_GetItemPositionX_Execute();

@@ -49,10 +49,10 @@ public class WindowControlExporter : ExtensionExporter
 		switch (expression.Num)
 		{
 			case 13: // Get Frame Win X Size
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->GetFrameWinXSize()";
+				result = $"{GetExtensionInstance(expression, eventBase)}->GetFrameWinXSize()";
 				break;
 			case 14: // Get Frame Win Y Size
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->GetFrameWinYSize()";
+				result = $"{GetExtensionInstance(expression, eventBase)}->GetFrameWinYSize()";
 				break;
 			default:
 				return null;

@@ -23,7 +23,7 @@ public class commentorExporter : ExtensionExporter
 		switch (conditionNum)
 		{
 			case 0:
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->CndComment()) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, "CndComment()"));
 				break;
 			default:
 				result.AppendLine($"// Advanced Comment object condition {conditionNum} not implemented");
@@ -41,7 +41,7 @@ public class commentorExporter : ExtensionExporter
 		switch (actionNum)
 		{
 			case 0:
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ActComment();");
+				result.Append(ForEachInstance(eventBase, "ActComment()"));
 				break;
 			default:
 				result.AppendLine($"// Advanced Comment object action {actionNum} not implemented");

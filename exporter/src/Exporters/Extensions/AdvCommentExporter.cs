@@ -23,37 +23,37 @@ public class AdvCommentExporter : ExtensionExporter
 		switch (conditionNum)
 		{
 			case 0:
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->CndComment()) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, "CndComment()"));
 				break;
 			case 1:
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->CndCommentObject()) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, "CndCommentObject()"));
 				break;
 			case 2:
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->CndTextRegComment()) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, "CndTextRegComment()"));
 				break;
 			case 3:
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->CndTextRegNote()) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, "CndTextRegNote()"));
 				break;
 			case 4:
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->CndTextRegReminder()) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, "CndTextRegReminder()"));
 				break;
 			case 5:
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->CndTextRegImportant()) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, "CndTextRegImportant()"));
 				break;
 			case 6:
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->CndTextRegAAE()) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, "CndTextRegAAE()"));
 				break;
 			case 7:
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->CndTextCapComment()) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, "CndTextCapComment()"));
 				break;
 			case 8:
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->CndTextCapNote()) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, "CndTextCapNote()"));
 				break;
 			case 9:
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->CndTextCapReminder()) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, "CndTextCapReminder()"));
 				break;
 			case 10:
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->CndTextCapImportant()) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, "CndTextCapImportant()"));
 				break;
 			default:
 				result.AppendLine($"// Advanced Comment object condition {conditionNum} not implemented");
@@ -71,37 +71,37 @@ public class AdvCommentExporter : ExtensionExporter
 		switch (actionNum)
 		{
 			case 0:
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ActComment();");
+				result.Append(ForEachInstance(eventBase, "ActComment()"));
 				break;
 			case 1:
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ActTextRegComment();");
+				result.Append(ForEachInstance(eventBase, "ActTextRegComment()"));
 				break;
 			case 2:
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ActTextRegNote();");
+				result.Append(ForEachInstance(eventBase, "ActTextRegNote()"));
 				break;
 			case 3:
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ActTextRegReminder();");
+				result.Append(ForEachInstance(eventBase, "ActTextRegReminder()"));
 				break;
 			case 4:
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ActTextRegImportant();");
+				result.Append(ForEachInstance(eventBase, "ActTextRegImportant()"));
 				break;
 			case 5:
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ActTextRegAAA();");
+				result.Append(ForEachInstance(eventBase, "ActTextRegAAA()"));
 				break;
 			case 6:
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ActTextRegAAB();");
+				result.Append(ForEachInstance(eventBase, "ActTextRegAAB()"));
 				break;
 			case 7:
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ActTextCapComment();");
+				result.Append(ForEachInstance(eventBase, "ActTextCapComment()"));
 				break;
 			case 8:
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ActTextCapNote();");
+				result.Append(ForEachInstance(eventBase, "ActTextCapNote()"));
 				break;
 			case 9:
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ActTextCapReminder();");
+				result.Append(ForEachInstance(eventBase, "ActTextCapReminder()"));
 				break;
 			case 10:
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ActTextCapImportant();");
+				result.Append(ForEachInstance(eventBase, "ActTextCapImportant()"));
 				break;
 			default:
 				result.AppendLine($"// Advanced Comment object action {actionNum} not implemented");

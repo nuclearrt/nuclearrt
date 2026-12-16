@@ -197,7 +197,7 @@ public class ExpressionConverter
 		}
 	}
 
-	private static bool UseInstance(Expression expression, EventBase eventBase)
+	public static bool UseInstance(Expression expression, EventBase? eventBase)
 	{
 		return eventBase != null
 			&& eventBase.ObjectType > 0

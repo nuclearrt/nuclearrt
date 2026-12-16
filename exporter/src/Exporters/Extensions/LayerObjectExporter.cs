@@ -21,10 +21,10 @@ public class LayerObjectExporter : ExtensionExporter
 		switch (conditionNum)
 		{
 			case 11:
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->IsLayerVisible(({EvaluateExpression(eventBase, 0)}).GetIntValue()-1)) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, $"IsLayerVisible(({EvaluateExpression(eventBase, 0)}).GetIntValue()-1)"));
 				break;
 			case 12:
-				result.AppendLine($"{ifStatement} {GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->IsLayerVisible(({EvaluateExpression(eventBase, 0)}).GetStringValue())) goto {nextLabel};");
+				result.Append(FilterInstances(eventBase, ifStatement, nextLabel, $"IsLayerVisible(({EvaluateExpression(eventBase, 0)}).GetStringValue())"));
 				break;
 			default:
 				result.AppendLine($"// Layer Object condition {conditionNum} not implemented");
@@ -42,42 +42,42 @@ public class LayerObjectExporter : ExtensionExporter
 		switch (actionNum)
 		{
 			case 12:
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->XSort(false);");
+				result.Append(ForEachInstance(eventBase, "XSort(false)"));
 				break;
 			case 13:
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->YSort(false);");
+				result.Append(ForEachInstance(eventBase, "YSort(false)"));
 				break;
 			case 14:
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->XSort();");
+				result.Append(ForEachInstance(eventBase, "XSort()"));
 				break;
 			case 15:
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->YSort();");
+				result.Append(ForEachInstance(eventBase, "YSort()"));
 				break;
 			case 26:
 				{
 					int altIndex = ((AlterableValue)eventBase.Items[0].Loader).Value;
 					string defaultValue = ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[1].Loader, eventBase);
-					result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->AltValueSort(false, {altIndex}, {defaultValue});");
+					result.Append(ForEachInstance(eventBase, $"AltValueSort(false, {altIndex}, {defaultValue})"));
 				}
 				break;
 			case 27:
 				{
 					int altIndex = ((AlterableValue)eventBase.Items[0].Loader).Value;
 					string defaultValue = ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[1].Loader, eventBase);
-					result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->AltValueSort(true, {altIndex}, {defaultValue});");
+					result.Append(ForEachInstance(eventBase, $"AltValueSort(true, {altIndex}, {defaultValue})"));
 				}
 				break;
 			case 31:
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ShowLayer(({EvaluateExpression(eventBase, 0)}).GetIntValue()-1);");
+				result.Append(ForEachInstance(eventBase, $"ShowLayer(({EvaluateExpression(eventBase, 0)}).GetIntValue()-1)"));
 				break;
 			case 32:
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->HideLayer(({EvaluateExpression(eventBase, 0)}).GetIntValue()-1);");
+				result.Append(ForEachInstance(eventBase, $"HideLayer(({EvaluateExpression(eventBase, 0)}).GetIntValue()-1)"));
 				break;
 			case 36:
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->ShowLayer(({EvaluateExpression(eventBase, 0)}).GetStringValue());");
+				result.Append(ForEachInstance(eventBase, $"ShowLayer(({EvaluateExpression(eventBase, 0)}).GetStringValue())"));
 				break;
 			case 37:
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->HideLayer(({EvaluateExpression(eventBase, 0)}).GetStringValue());");
+				result.Append(ForEachInstance(eventBase, $"HideLayer(({EvaluateExpression(eventBase, 0)}).GetStringValue())"));
 				break;
 			default:
 				result.AppendLine($"// Layer Object action {actionNum} not implemented");
@@ -94,7 +94,7 @@ public class LayerObjectExporter : ExtensionExporter
 		switch (expression.Num)
 		{
 			case 23:
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->GetLayerEffectParameter(";
+				result = $"{GetExtensionInstance(expression, eventBase)}->GetLayerEffectParameter(";
 				break;
 			default:
 				return null;

@@ -52,7 +52,7 @@ public class FModObjectExporter : ExtensionExporter
 		switch (expression.Num)
 		{
 			case 0: // Get Float Modulus
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->FloatModulus(";
+				result = $"{GetExtensionInstance(expression, eventBase)}->FloatModulus(";
 				break;
 			default:
 				return null;

@@ -15,7 +15,6 @@ public class NuclearRTObjectExporter : ExtensionExporter
 
 	public override string ExportCondition(EventBase eventBase, int conditionNum, ref string nextLabel, ref int orIndex, Dictionary<string, object>? parameters = null, string ifStatement = "if (", bool isGlobal = false)
 	{
-		string instance = GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType);
 		string? method = conditionNum switch
 		{
 			0 => "IsRunningOnNuclearRT",
@@ -38,14 +37,13 @@ public class NuclearRTObjectExporter : ExtensionExporter
 		}
 		else
 		{
-			result.AppendLine($"{ifStatement} {instance}->{method}()) goto {nextLabel};");
+			result.Append(FilterInstances(eventBase, ifStatement, nextLabel, $"{method}()"));
 		}
 		return result.ToString();
 	}
 
 	public override string ExportAction(EventBase eventBase, int actionNum, ref string nextLabel, ref int orIndex, Dictionary<string, object>? parameters = null, bool isGlobal = false)
 	{
-		string instance = GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType);
 		StringBuilder result = new();
 
 		switch (actionNum)
@@ -63,7 +61,7 @@ public class NuclearRTObjectExporter : ExtensionExporter
 
 	public override string ExportExpression(Expression expression, EventBase eventBase = null)
 	{
-		string instance = GetExtensionInstance(expression.ObjectInfo, expression.ObjectType);
+		string instance = GetExtensionInstance(expression, eventBase);
 
 		return expression.Num switch
 		{

@@ -28,11 +28,6 @@ public class PerspectiveExporter : ExtensionExporter
 		return CreateExtension($"{width}, {height}, {effect}, {direction}, {zoomValue}, {offset}, {sineWaveWaves}, {perspectiveDir}");
 	}
 
-	public override string ExportCondition(EventBase eventBase, int conditionNum, ref string nextLabel, ref int orIndex, Dictionary<string, object>? parameters = null, string ifStatement = "if (", bool isGlobal = false)
-	{
-		return string.Empty;
-	}
-
 	public override string ExportAction(EventBase eventBase, int actionNum, ref string nextLabel, ref int orIndex, Dictionary<string, object>? parameters = null, bool isGlobal = false)
 	{
 		StringBuilder result = new();
@@ -40,43 +35,43 @@ public class PerspectiveExporter : ExtensionExporter
 		switch (actionNum)
 		{
 			case 0: // Set Zoom Value
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->SetZoomValue({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)});");
+				result.Append(ForEachInstance(eventBase, $"SetZoomValue({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)})"));
 				break;
 			case 1: // Set effect to Panorama
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->SetEffectType(0);");
+				result.Append(ForEachInstance(eventBase, "SetEffectType(0)"));
 				break;
 			case 2: // Set effect to Perspective
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->SetEffectType(1);");
+				result.Append(ForEachInstance(eventBase, "SetEffectType(1)"));
 				break;
 			case 3: // Set effect to Sine Waves
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->SetEffectType(2);");
+				result.Append(ForEachInstance(eventBase, "SetEffectType(2)"));
 				break;
 			case 5: // Set Sine Wave Waves
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->SetSineWaveWaves({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)});");
+				result.Append(ForEachInstance(eventBase, $"SetSineWaveWaves({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)})"));
 				break;
 			case 6: // Set Offset
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->SetOffset({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)});");
+				result.Append(ForEachInstance(eventBase, $"SetOffset({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)})"));
 				break;
 			case 7: // Set Horizontal
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->SetDirection(false);");
+				result.Append(ForEachInstance(eventBase, "SetDirection(false)"));
 				break;
 			case 8: // Set Vertical
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->SetDirection(true);");
+				result.Append(ForEachInstance(eventBase, "SetDirection(true)"));
 				break;
 			case 9: // Set Perspective Direction
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->SetPerspectiveDirection(false);");
+				result.Append(ForEachInstance(eventBase, "SetPerspectiveDirection(false)"));
 				break;
 			case 10: // Set Perspective Direction
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->SetPerspectiveDirection(true);");
+				result.Append(ForEachInstance(eventBase, "SetPerspectiveDirection(true)"));
 				break;
 			case 12: // Set Width
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->SetWidth({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)});");
+				result.Append(ForEachInstance(eventBase, $"SetWidth({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)})"));
 				break;
 			case 13: // Set Height
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->SetHeight({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)});");
+				result.Append(ForEachInstance(eventBase, $"SetHeight({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)})"));
 				break;
 			case 16: // Set effect to Sine Offset
-				result.AppendLine($"{GetExtensionInstance(eventBase.ObjectInfo, eventBase.ObjectType)}->SetEffectType(3);");
+				result.Append(ForEachInstance(eventBase, "SetEffectType(3)"));
 				break;
 			default:
 				result.AppendLine($"// Perspective action {actionNum} not implemented");
@@ -93,19 +88,19 @@ public class PerspectiveExporter : ExtensionExporter
 		switch (expression.Num)
 		{
 			case 0: // Get Zoom Value
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->GetZoomValue()";
+				result = $"{GetExtensionInstance(expression, eventBase)}->GetZoomValue()";
 				break;
 			case 1: // Get Offset
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->GetOffset()";
+				result = $"{GetExtensionInstance(expression, eventBase)}->GetOffset()";
 				break;
 			case 2: // Get Sine Wave Waves
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->GetSineWaveWaves()";
+				result = $"{GetExtensionInstance(expression, eventBase)}->GetSineWaveWaves()";
 				break;
 			case 4: // Get Width
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->GetWidth()";
+				result = $"{GetExtensionInstance(expression, eventBase)}->GetWidth()";
 				break;
 			case 5: // Get Height
-				result = $"{GetExtensionInstance(expression.ObjectInfo, expression.ObjectType)}->GetHeight()";
+				result = $"{GetExtensionInstance(expression, eventBase)}->GetHeight()";
 				break;
 			default:
 				return null;
