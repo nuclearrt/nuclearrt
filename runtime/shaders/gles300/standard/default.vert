@@ -5,10 +5,12 @@ layout (location = 0) in vec2 aPos;
 layout (location = 1) in vec2 aTexCoord;
 layout (location = 2) in vec4 aColor;
 layout (location = 3) in float aInkEffect;
+layout (location = 4) in float aLinearFilter;
 
 out vec2 TexCoord;
 out vec4 vColor;
 flat out int vInkEffect;
+flat out float vLinearFilter;
 
 uniform mat4 uMVP;
 
@@ -17,4 +19,5 @@ void main() {
     TexCoord = aTexCoord;
     vColor = aColor;
     vInkEffect = int(aInkEffect + 0.5);
+    vLinearFilter = aLinearFilter;
 }

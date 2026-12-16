@@ -4,14 +4,27 @@ precision highp float;
 in vec2 TexCoord;
 in vec4 vColor;
 flat in int vInkEffect;
+flat in float vLinearFilter;
 out vec4 FragColor;
 
 uniform sampler2D uTexture;
 uniform vec4 uColor;
 uniform int uInkEffect;
 
+vec4 SampleLinear() {
+    ivec2 size = textureSize(uTexture, 0);
+    vec2 pos = TexCoord * vec2(size) - 0.5;
+    vec2 blend = fract(pos);
+    ivec2 a = clamp(ivec2(floor(pos)), ivec2(0), size - 1);
+    ivec2 b = clamp(ivec2(floor(pos)) + 1, ivec2(0), size - 1);
+    return mix(
+        mix(texelFetch(uTexture, a, 0), texelFetch(uTexture, ivec2(b.x, a.y), 0), blend.x),
+        mix(texelFetch(uTexture, ivec2(a.x, b.y), 0), texelFetch(uTexture, b, 0), blend.x),
+        blend.y);
+}
+
 void main() {
-    vec4 texColor = texture(uTexture, TexCoord);
+    vec4 texColor = vLinearFilter > 0.5 ? SampleLinear() : texture(uTexture, TexCoord);
     if (texColor.a < 0.01) discard;
 
     int inkEffect = uInkEffect != 0 ? uInkEffect : vInkEffect;

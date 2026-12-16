@@ -67,6 +67,7 @@ public:
     bool global = false;
 	bool isSelected = false;
     bool FollowFrame = false;
+    bool AngleQuality = false;
 
     mutable bool collisionBoundsDirty = true;
     mutable CollisionInstanceBounds collisionBounds = {0};
@@ -106,7 +107,8 @@ public:
         return Angle;
     }
 
-    void SetAngle(const CValue& angle) {
+    void SetAngle(const CValue& angle, const CValue& quality = CValue(0)) {
+        AngleQuality = quality.GetIntValue() != 0;
         float angleValue = std::fmod(static_cast<float>(angle.GetDoubleValue()), 360.0f);
         if (angleValue < 0) angleValue += 360.0f;
         if (angleValue >= 360.0f) angleValue = 0.0f;

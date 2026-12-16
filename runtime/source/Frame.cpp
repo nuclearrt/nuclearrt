@@ -369,7 +369,8 @@ void Frame::DrawLayer(Layer& layer)
 				Application::Instance().GetBackend()->graphics->DrawTexture(
 					imageId, instance->GetX().GetIntValue() - scrollX, instance->GetY().GetIntValue() - scrollY,
 					imageInfo->HotspotX, imageInfo->HotspotY, 
-					angle, ((Active*)instance)->GetXScale().GetDoubleValue(), ((Active*)instance)->GetYScale().GetDoubleValue(), instance->GetRGBCoefficient().GetIntValue(), instance->Effect, instance->GetBlendCoefficient().GetIntValue(), instance->effectInstance);
+					angle, ((Active*)instance)->GetXScale().GetDoubleValue(), ((Active*)instance)->GetYScale().GetDoubleValue(), instance->GetRGBCoefficient().GetIntValue(), instance->Effect, instance->GetBlendCoefficient().GetIntValue(), instance->effectInstance,
+					instance->AngleQuality || ((Active*)instance)->ScaleQuality);
 			}
 		}
 		else if (instance->Type == 3) // Text

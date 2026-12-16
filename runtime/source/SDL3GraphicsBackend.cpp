@@ -1149,6 +1149,8 @@ void SDL3GraphicsBackend::SetupQuadVertexAttributes()
 	glEnableVertexAttribArray(2);
 	glVertexAttribPointer(3, 1, GL_FLOAT, GL_FALSE, sizeof(QuadVertex), (void*)offsetof(QuadVertex, inkEffect));
 	glEnableVertexAttribArray(3);
+	glVertexAttribPointer(4, 1, GL_FLOAT, GL_FALSE, sizeof(QuadVertex), (void*)offsetof(QuadVertex, linearFilter));
+	glEnableVertexAttribArray(4);
 }
 
 void SDL3GraphicsBackend::WriteUnitQuad(QuadVertex* out, float u0, float v0, float u1, float v1)
@@ -1160,11 +1162,11 @@ void SDL3GraphicsBackend::WriteUnitQuad(QuadVertex* out, float u0, float v0, flo
 		{1.0f, 1.0f, u1, v1}};
 	for (int i = 0; i < 4; i++)
 	{
-		out[i] = {corners[i][0], corners[i][1], corners[i][2], corners[i][3], 255, 255, 255, 255, 0.0f};
+		out[i] = {corners[i][0], corners[i][1], corners[i][2], corners[i][3], 255, 255, 255, 255, 0.0f, 0.0f};
 	}
 }
 
-void SDL3GraphicsBackend::BatchTexturedQuad(GLuint texture, int effect, float x, float y, float w, float h, float angle, float pivotX, float pivotY, int rgbCoefficient, unsigned char effectParameter)
+void SDL3GraphicsBackend::BatchTexturedQuad(GLuint texture, int effect, float x, float y, float w, float h, float angle, float pivotX, float pivotY, int rgbCoefficient, unsigned char effectParameter, bool linearFilter)
 {
 	BlendMode blend = BlendModeForEffect(effect);
 	if (batchQuadCount > 0 && (texture != batchTexture || blend != batchBlend || batchQuadCount >= MAX_BATCH_QUADS))
@@ -1187,12 +1189,13 @@ void SDL3GraphicsBackend::BatchTexturedQuad(GLuint texture, int effect, float x,
 	uint8_t b = static_cast<uint8_t>(rgbCoefficient & 0xFF);
 	uint8_t a = static_cast<uint8_t>(255 - effectParameter);
 	float ink = (effect >= 0 && effect < STANDARD_EFFECT_COUNT) ? static_cast<float>(effect) : 0.0f;
+	float linear = linearFilter ? 1.0f : 0.0f;
 
 	QuadVertex* v = &batchVertices[batchQuadCount * 4];
-	v[0] = {tx, ty, 0.0f, 0.0f, r, g, b, a, ink};
-	v[1] = {ax + tx, ay + ty, 1.0f, 0.0f, r, g, b, a, ink};
-	v[2] = {ax + bx + tx, ay + by + ty, 1.0f, 1.0f, r, g, b, a, ink};
-	v[3] = {bx + tx, by + ty, 0.0f, 1.0f, r, g, b, a, ink};
+	v[0] = {tx, ty, 0.0f, 0.0f, r, g, b, a, ink, linear};
+	v[1] = {ax + tx, ay + ty, 1.0f, 0.0f, r, g, b, a, ink, linear};
+	v[2] = {ax + bx + tx, ay + by + ty, 1.0f, 1.0f, r, g, b, a, ink, linear};
+	v[3] = {bx + tx, by + ty, 0.0f, 1.0f, r, g, b, a, ink, linear};
 	batchQuadCount++;
 	quadCount++;
 }
@@ -1334,7 +1337,7 @@ void SDL3GraphicsBackend::UnloadTexture(int id)
 	textures.erase(it);
 }
 
-void SDL3GraphicsBackend::DrawTexture(int id, int x, int y, int offsetX, int offsetY, float angle, float scaleX, float scaleY, int color, int effect, unsigned char effectParameter, EffectInstance *effectInstance)
+void SDL3GraphicsBackend::DrawTexture(int id, int x, int y, int offsetX, int offsetY, float angle, float scaleX, float scaleY, int color, int effect, unsigned char effectParameter, EffectInstance *effectInstance, bool linearFilter)
 {
 	auto imageInfo = ImageBank::Instance().GetImage(id);
 	if (!imageInfo)
@@ -1363,7 +1366,7 @@ void SDL3GraphicsBackend::DrawTexture(int id, int x, int y, int offsetX, int off
 			static_cast<float>(imageInfo->Height) * scaleY,
 			360.0f - angle,
 			static_cast<float>(offsetX) * scaleX, static_cast<float>(offsetY) * scaleY,
-			color, effectParameter);
+			color, effectParameter, linearFilter);
 		return;
 	}
 	FlushBatch();
@@ -1387,7 +1390,17 @@ void SDL3GraphicsBackend::DrawTexture(int id, int x, int y, int offsetX, int off
 	ApplyEffectParameters(effectInstance, texture.width, texture.height, color, effect, effectParameter, texture.textureId, backgroundTextureId);
 
 	desiredBlend = BlendModeForEffect(effect);
+	if (linearFilter)
+	{
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+	}
 	RenderQuad(drawX, drawY, width, height, drawAngle, static_cast<float>(offsetX) * scaleX, static_cast<float>(offsetY) * scaleY);
+	if (linearFilter)
+	{
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+	}
 	desiredBlend = BLEND_NORMAL;
 }
 
@@ -2093,7 +2106,7 @@ void SDL3GraphicsBackend::DrawText(FontInfo *fontInfo, int x, int y, int width, 
 
 	if (effectInstance == nullptr)
 	{
-		BatchTexturedQuad(texture.textureId, effect, static_cast<float>(x), static_cast<float>(y), static_cast<float>(textureWidth), static_cast<float>(textureHeight), 0.0f, 0.0f, 0.0f, rgbCoefficient, effectParameter);
+		BatchTexturedQuad(texture.textureId, effect, static_cast<float>(x), static_cast<float>(y), static_cast<float>(textureWidth), static_cast<float>(textureHeight), 0.0f, 0.0f, 0.0f, rgbCoefficient, effectParameter, false);
 		return;
 	}
 	FlushBatch();

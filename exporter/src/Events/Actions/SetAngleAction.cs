@@ -13,7 +13,7 @@ public class SetAngleAction : ActionBase
 
 		result.AppendLine($"for (ObjectIterator it({GetSelector(eventBase.ObjectInfo, eventBase.ObjectType)}); !it.end(); ++it) {{");
 		result.AppendLine($"    auto instance = *it;");
-		result.AppendLine($"    instance->SetAngle({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)});");
+		result.AppendLine($"    instance->SetAngle({ConvertExpression(eventBase, 0)}, {ConvertExpression(eventBase, 1)});");
 		result.AppendLine("}");
 
 		return result.ToString();

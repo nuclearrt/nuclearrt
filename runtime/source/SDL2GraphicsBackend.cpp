@@ -251,7 +251,7 @@ void SDL2GraphicsBackend::UnloadTexture(int id) {
 	textures.erase(it);
 }
 
-void SDL2GraphicsBackend::DrawTexture(int id, int x, int y, int offsetX, int offsetY, float angle, float scaleX, float scaleY, int color, int effect, unsigned char effectParameter, EffectInstance *effectInstance)
+void SDL2GraphicsBackend::DrawTexture(int id, int x, int y, int offsetX, int offsetY, float angle, float scaleX, float scaleY, int color, int effect, unsigned char effectParameter, EffectInstance *effectInstance, bool linearFilter)
 {
 	SDL_Texture* texture = textures[id];
 	if (texture == nullptr) {

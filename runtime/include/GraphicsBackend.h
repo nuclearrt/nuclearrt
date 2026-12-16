@@ -25,7 +25,7 @@ public:
 
 	virtual void LoadTexture(int id) {}
 	virtual void UnloadTexture(int id) {}
-	virtual void DrawTexture(int id, int x, int y, int offsetX, int offsetY, float angle, float scaleX, float scaleY, int color, int effect, unsigned char effectParameter, EffectInstance* effectInstance = nullptr) {}
+	virtual void DrawTexture(int id, int x, int y, int offsetX, int offsetY, float angle, float scaleX, float scaleY, int color, int effect, unsigned char effectParameter, EffectInstance* effectInstance = nullptr, bool linearFilter = false) {}
 	virtual void DrawQuickBackdrop(int x, int y, int width, int height, Shape* shape, int rgbCoefficient, int effect, unsigned char effectParameter, EffectInstance* effectInstance = nullptr) {}
 	virtual void DrawCounterBar(int x, int y, Counter* counter) {}
 	virtual void DrawBitmap(Bitmap& bitmap, int x, int y) {}

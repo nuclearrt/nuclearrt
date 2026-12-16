@@ -28,6 +28,7 @@ public:
 	bool Visible = true;
 	bool AutomaticRotation = false;
 	bool FineDetection = false;
+	bool ScaleQuality = false;
 
 	std::vector<unsigned int> GetImagesUsed() override {
 		return animations.GetImagesUsed();
@@ -89,12 +90,14 @@ public:
 		return GetY() + Edge(true, true);
 	}
 	
-	void SetXScale(const CValue& xScale) {
+	void SetXScale(const CValue& xScale, const CValue& quality = CValue(0)) {
+		ScaleQuality = quality.GetIntValue() != 0;
 		if (xScale.GetDoubleValue() == this->xScale) return;
 		this->xScale = (float)xScale.GetDoubleValue();
 		collisionBoundsDirty = true;
 	}
-	void SetYScale(const CValue& yScale) {
+	void SetYScale(const CValue& yScale, const CValue& quality = CValue(0)) {
+		ScaleQuality = quality.GetIntValue() != 0;
 		if (yScale.GetDoubleValue() == this->yScale) return;
 		this->yScale = (float)yScale.GetDoubleValue();
 		collisionBoundsDirty = true;

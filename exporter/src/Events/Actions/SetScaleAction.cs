@@ -13,13 +13,8 @@ public class SetScaleAction : ActionBase
 
 		result.AppendLine($"for (ObjectIterator it({GetSelector(eventBase.ObjectInfo, eventBase.ObjectType)}); !it.end(); ++it) {{");
 		result.AppendLine($"    auto instance = *it;");
-		string scale = "";
-		if (eventBase.Items[0].Loader is ExpressionParameter expressionParameter)
-		{
-			scale = ExpressionConverter.ConvertExpression(expressionParameter, eventBase);
-		}
-		result.AppendLine($"    ((Active*)instance)->SetXScale({scale});");
-		result.AppendLine($"    ((Active*)instance)->SetYScale({scale});");
+		result.AppendLine($"    ((Active*)instance)->SetXScale({ConvertExpression(eventBase, 0)}, {ConvertExpression(eventBase, 1)});");
+		result.AppendLine($"    ((Active*)instance)->SetYScale({ConvertExpression(eventBase, 0)}, {ConvertExpression(eventBase, 1)});");
 		result.AppendLine("}");
 
 		return result.ToString();
@@ -37,7 +32,7 @@ public class SetXScaleAction : ActionBase
 
 		result.AppendLine($"for (ObjectIterator it({GetSelector(eventBase.ObjectInfo, eventBase.ObjectType)}); !it.end(); ++it) {{");
 		result.AppendLine($"    auto instance = *it;");
-		result.AppendLine($"    ((Active*)instance)->SetXScale({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)});");
+		result.AppendLine($"    ((Active*)instance)->SetXScale({ConvertExpression(eventBase, 0)}, {ConvertExpression(eventBase, 1)});");
 		result.AppendLine("}");
 
 		return result.ToString();
@@ -55,7 +50,7 @@ public class SetYScaleAction : ActionBase
 
 		result.AppendLine($"for (ObjectIterator it({GetSelector(eventBase.ObjectInfo, eventBase.ObjectType)}); !it.end(); ++it) {{");
 		result.AppendLine($"    auto instance = *it;");
-		result.AppendLine($"    ((Active*)instance)->SetYScale({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)});");
+		result.AppendLine($"    ((Active*)instance)->SetYScale({ConvertExpression(eventBase, 0)}, {ConvertExpression(eventBase, 1)});");
 		result.AppendLine("}");
 
 		return result.ToString();

@@ -32,6 +32,7 @@ struct QuadVertex {
 	float u, v;
 	uint8_t r, g, b, a;
 	float inkEffect;
+	float linearFilter;
 };
 
 struct EffectShader {
@@ -66,7 +67,7 @@ public:
 
 	void LoadTexture(int id) override;
 	void UnloadTexture(int id) override;
-	void DrawTexture(int id, int x, int y, int offsetX, int offsetY, float angle, float scaleX, float scaleY, int color, int effect, unsigned char effectParameter, EffectInstance* effectInstance = nullptr) override;
+	void DrawTexture(int id, int x, int y, int offsetX, int offsetY, float angle, float scaleX, float scaleY, int color, int effect, unsigned char effectParameter, EffectInstance* effectInstance = nullptr, bool linearFilter = false) override;
 	void DrawQuickBackdrop(int x, int y, int width, int height, Shape* shape, int rgbCoefficient, int effect, unsigned char effectParameter, EffectInstance* effectInstance = nullptr) override;
 	void DrawCounterBar(int x, int y, Counter* counter) override;
 	void DrawBitmap(Bitmap& bitmap, int x, int y) override;
@@ -141,7 +142,7 @@ private:
 	int drawCallCount = 0;
 	int quadCount = 0;
 	void FlushBatch();
-	void BatchTexturedQuad(GLuint texture, int effect, float x, float y, float w, float h, float angle, float pivotX, float pivotY, int rgbCoefficient, unsigned char effectParameter);
+	void BatchTexturedQuad(GLuint texture, int effect, float x, float y, float w, float h, float angle, float pivotX, float pivotY, int rgbCoefficient, unsigned char effectParameter, bool linearFilter);
 
 	GLuint colorShaderProgram = 0;
 	GLint colorShaderMVPLoc = -1;
