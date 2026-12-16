@@ -9,6 +9,7 @@ public class ArrayExporter : ExtensionExporter
 	public override string ObjectIdentifier => "0RRA";
 	public override string ExtensionName => "KcArray";
 	public override string CppClassName => "ArrayExtension";
+	public override string[] Libraries => ["BinaryTools"];
 
 	public override string ExportExtension(byte[] extensionData)
 	{

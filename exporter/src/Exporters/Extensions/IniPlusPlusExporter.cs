@@ -9,6 +9,7 @@ public class IniPlusPlusExporter : ExtensionExporter
 	public override string ObjectIdentifier => "\u00A0\u0053\u00FD\u0012";
 	public override string ExtensionName => "INI++15";
 	public override string CppClassName => "IniPlusPlusExtension";
+	public override string[] Libraries => ["mINI"];
 
 	public override string ExportExtension(byte[] extensionData)
 	{

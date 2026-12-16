@@ -41,6 +41,7 @@ public abstract class ExtensionExporter
 	public abstract string ObjectIdentifier { get; }
 	public abstract string ExtensionName { get; }
 	public abstract string CppClassName { get; }
+	public virtual string[] Libraries => [];
 
 	public abstract string ExportExtension(byte[] extensionData);
 

@@ -11,6 +11,7 @@ public class GlobalStoreXExporter : ExtensionExporter
 	public override string ObjectIdentifier => "RTSD";
 	public override string ExtensionName => "gstorex";
 	public override string CppClassName => "GlobalStoreXExtension";
+	public override string[] Libraries => ["BinaryTools", "mINI"];
 
 	public override string ExportExtension(byte[] extensionData)
 	{

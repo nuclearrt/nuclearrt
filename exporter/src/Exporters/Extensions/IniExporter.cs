@@ -9,6 +9,7 @@ public class IniExporter : ExtensionExporter
 	public override string ObjectIdentifier => "0INI";
 	public override string ExtensionName => "kcini";
 	public override string CppClassName => "IniExtension";
+	public override string[] Libraries => ["mINI"];
 
 	public override string ExportExtension(byte[] extensionData)
 	{
