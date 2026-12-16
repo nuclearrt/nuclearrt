@@ -9,9 +9,9 @@
 #include <SDL3/SDL.h>
 #include "SoundBank.h"
 #include "SDL3Backend.h"
-#include "./libs/stb_vorbis.c" // OGG SUPPORT
+#include "../libs/stb_vorbis.c" // OGG SUPPORT
 #define DR_MP3_IMPLEMENTATION
-#include "./libs/dr_mp3.h" // MP3 SUPPORT
+#include "../libs/dr_mp3.h" // MP3 SUPPORT
 #include <algorithm>
 
 //fix for AudioCallback race condition

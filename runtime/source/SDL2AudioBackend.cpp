@@ -9,9 +9,9 @@
 #include <SDL2/SDL.h>
 #include "SoundBank.h"
 #include "SDL2Backend.h"
-#include "./libs/stb_vorbis.c" // OGG SUPPORT
+#include "../libs/stb_vorbis.c" // OGG SUPPORT
 #define DR_MP3_IMPLEMENTATION
-#include "./libs/dr_mp3.h" // MP3 SUPPORT
+#include "../libs/dr_mp3.h" // MP3 SUPPORT
 
 #ifndef SDL_clamp
 #define SDL_clamp(x, a, b) SDL_min(SDL_max((x), (a)), (b))
