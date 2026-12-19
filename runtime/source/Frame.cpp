@@ -319,54 +319,49 @@ void Frame::DrawLayer(Layer& layer)
 	{
 		if (instance->Type == 1)
 		{
+			const CollisionInstanceBounds& bounds = GetInstanceBounds(instance);
 			//cull objects outside of view
-			if (IsOutsideView(instance, static_cast<int>(scrollX * layer.XCoefficient), static_cast<int>(scrollY * layer.YCoefficient), viewWidth, viewHeight))
+			if (bounds.width <= 0 || IsOutsideView(bounds, static_cast<int>(scrollX * layer.XCoefficient), static_cast<int>(scrollY * layer.YCoefficient), viewWidth, viewHeight))
 				continue;
 
-			unsigned int imageId = ((Backdrop*)instance)->Image;
-
 			graphics->DrawTexture(
-				imageId, instance->GetX().GetIntValue() - (scrollX * layer.XCoefficient), instance->GetY().GetIntValue() - (scrollY * layer.YCoefficient),
+				bounds.imageId, instance->GetX().GetIntValue() - (scrollX * layer.XCoefficient), instance->GetY().GetIntValue() - (scrollY * layer.YCoefficient),
 				0, 0, 0, 1.0f, 1.0f, instance->GetRGBCoefficient().GetIntValue(), instance->Effect, instance->GetBlendCoefficient().GetIntValue(), instance->effectInstance);
 		}
 		else if (instance->Type == 2)
 		{
-			if (!((Active*)instance)->Visible) continue;
-			if (((Active*)instance)->GetXScale() <= 0.0f || ((Active*)instance)->GetYScale() <= 0.0f) continue;
+			Active* active = static_cast<Active*>(instance);
+			if (!active->Visible) continue;
+
+			const CollisionInstanceBounds& bounds = GetInstanceBounds(instance);
+			if (bounds.scaleX <= 0.0f || bounds.scaleY <= 0.0f || bounds.width <= 0) continue;
 
 			//cull objects outside of view
-			if (((Active*)instance)->AutomaticRotation
-				? IsRotatedOutsideView(instance, scrollX, scrollY, viewWidth, viewHeight)
-				: IsOutsideView(instance, scrollX, scrollY, viewWidth, viewHeight))
+			if (active->AutomaticRotation
+				? IsRotatedOutsideView(bounds, scrollX, scrollY, viewWidth, viewHeight)
+				: IsOutsideView(bounds, scrollX, scrollY, viewWidth, viewHeight))
 				continue;
 
-			auto& imageBank = ImageBank::Instance();
-			auto& animations = ((Active*)instance)->animations;
-			unsigned int imageId = animations.GetCurrentImageHandle();
-
-			auto imageInfo = imageBank.GetImage(imageId);
-			if (imageInfo)
+			float angle = active->GetAngle();
+			if (active->AutomaticRotation)
 			{
-				float angle = ((Active*)instance)->GetAngle();
-				if (((Active*)instance)->AutomaticRotation)
+				auto& animations = active->animations;
+				auto movement = active->movements.GetCurrentMovement();
+				if (movement != nullptr && !animations.IsDirectionForced())
 				{
-					auto movement = ((Active*)instance)->movements.GetCurrentMovement();
-					if (movement != nullptr && !animations.IsDirectionForced())
-					{
-						angle += movement->GetMovementDirection() * 180.0f / 16.0f;
-					}
-					else
-					{
-						angle += animations.GetAutomaticRotationDirection() * 180.0f / 16.0f;
-					}
+					angle += movement->GetMovementDirection() * 180.0f / 16.0f;
 				}
-
-				graphics->DrawTexture(
-					imageId, instance->GetX().GetIntValue() - scrollX, instance->GetY().GetIntValue() - scrollY,
-					imageInfo->HotspotX, imageInfo->HotspotY, 
-					angle, ((Active*)instance)->GetXScale().GetDoubleValue(), ((Active*)instance)->GetYScale().GetDoubleValue(), instance->GetRGBCoefficient().GetIntValue(), instance->Effect, instance->GetBlendCoefficient().GetIntValue(), instance->effectInstance,
-					instance->AngleQuality || ((Active*)instance)->ScaleQuality);
+				else
+				{
+					angle += animations.GetAutomaticRotationDirection() * 180.0f / 16.0f;
+				}
 			}
+
+			graphics->DrawTexture(
+				bounds.imageId, instance->GetX().GetIntValue() - scrollX, instance->GetY().GetIntValue() - scrollY,
+				bounds.rawHotspotX, bounds.rawHotspotY,
+				angle, bounds.scaleX, bounds.scaleY, instance->GetRGBCoefficient().GetIntValue(), instance->Effect, instance->GetBlendCoefficient().GetIntValue(), instance->effectInstance,
+				instance->AngleQuality || active->ScaleQuality);
 		}
 		else if (instance->Type == 3) // Text
 		{

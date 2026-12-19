@@ -43,6 +43,8 @@ const CollisionInstanceBounds& ObjectInstance::GetBounds() const {
 			if (imageInfo) {
 				bounds.maskWidth = imageInfo->Width;
 				bounds.maskHeight = imageInfo->Height;
+				bounds.rawHotspotX = imageInfo->HotspotX;
+				bounds.rawHotspotY = imageInfo->HotspotY;
 				hotspotX = (int)std::lround(imageInfo->HotspotX * bounds.scaleX);
 				hotspotY = (int)std::lround(imageInfo->HotspotY * bounds.scaleY);
 				bounds.width = std::max((int)std::lround(imageInfo->Width * bounds.scaleX), 1);
