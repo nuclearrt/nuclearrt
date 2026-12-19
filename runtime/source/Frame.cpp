@@ -313,6 +313,8 @@ void Frame::DrawLayer(Layer& layer)
 {
 	const int viewWidth = Application::Instance().GetAppData()->GetWindowWidth();
 	const int viewHeight = Application::Instance().GetAppData()->GetWindowHeight();
+	const int layerScrollX = static_cast<int>(scrollX * layer.XCoefficient);
+	const int layerScrollY = static_cast<int>(scrollY * layer.YCoefficient);
 	GraphicsBackend* graphics = Application::Instance().GetBackend()->graphics;
 
 	for (auto& instance : layer.instances)
@@ -321,11 +323,11 @@ void Frame::DrawLayer(Layer& layer)
 		{
 			const CollisionInstanceBounds& bounds = GetInstanceBounds(instance);
 			//cull objects outside of view
-			if (bounds.width <= 0 || IsOutsideView(bounds, static_cast<int>(scrollX * layer.XCoefficient), static_cast<int>(scrollY * layer.YCoefficient), viewWidth, viewHeight))
+			if (bounds.width <= 0 || IsOutsideView(bounds, layerScrollX, layerScrollY, viewWidth, viewHeight))
 				continue;
 
 			graphics->DrawTexture(
-				bounds.imageId, instance->GetX().GetIntValue() - (scrollX * layer.XCoefficient), instance->GetY().GetIntValue() - (scrollY * layer.YCoefficient),
+				bounds.imageId, instance->GetX().GetIntValue() - layerScrollX, instance->GetY().GetIntValue() - layerScrollY,
 				0, 0, 0, 1.0f, 1.0f, instance->GetRGBCoefficient().GetIntValue(), instance->Effect, instance->GetBlendCoefficient().GetIntValue(), instance->effectInstance);
 		}
 		else if (instance->Type == 2)
@@ -454,13 +456,11 @@ void Frame::DrawLayer(Layer& layer)
 		}
 		else if (instance->Type == 0) // Quick backdrop
 		{
-			int scrollXOffset = scrollX * layer.XCoefficient;
-			int scrollYOffset = scrollY * layer.YCoefficient;
 			//cull objects outside of view
-			if (IsOutsideView(instance, scrollXOffset, scrollYOffset, viewWidth, viewHeight))
+			if (IsOutsideView(instance, layerScrollX, layerScrollY, viewWidth, viewHeight))
 				continue;
 
-			graphics->DrawQuickBackdrop(instance->GetX().GetIntValue() - scrollXOffset, instance->GetY().GetIntValue() - scrollYOffset, ((QuickBackdrop*)instance)->Width, ((QuickBackdrop*)instance)->Height, &((QuickBackdrop*)instance)->shape, instance->GetRGBCoefficient().GetIntValue(), instance->Effect, instance->GetBlendCoefficient().GetIntValue(), instance->effectInstance);
+			graphics->DrawQuickBackdrop(instance->GetX().GetIntValue() - layerScrollX, instance->GetY().GetIntValue() - layerScrollY, ((QuickBackdrop*)instance)->Width, ((QuickBackdrop*)instance)->Height, &((QuickBackdrop*)instance)->shape, instance->GetRGBCoefficient().GetIntValue(), instance->Effect, instance->GetBlendCoefficient().GetIntValue(), instance->effectInstance);
 		}
 		else if (instance->Type >= 32) // Extension
 		{
