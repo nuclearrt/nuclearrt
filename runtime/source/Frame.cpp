@@ -31,21 +31,19 @@ void Frame::PostInitialize()
 {
 }
 
+
+static std::vector<unsigned int> handles;
 void Frame::Update()
 {
 	updateCount++;
 	
 	float deltaTime = Application::Instance().GetBackend()->platform->GetTimeDelta();
-
-	if (updateCount == 1)
-		deltaTime = 0.0f;
-	
 	GameTimer.Update(deltaTime);
 	scrollDirty = false;
 
 	DispatchTrueEvents();
 
-	std::vector<unsigned int> handles;
+	handles.clear();
 	handles.reserve(ObjectInstances.size());
 	for (auto& [handle, instance] : ObjectInstances)
 	{
