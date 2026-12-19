@@ -402,14 +402,19 @@ public:
 	const CollisionInstanceBounds& GetInstanceBounds(ObjectInstance* instance);
 	void GetInstanceScroll(const ObjectInstance* instance, int& outScrollX, int& outScrollY) const;
 	inline bool IsRotatedOutsideView(const CollisionInstanceBounds& bounds, int offsetX, int offsetY, int viewWidth, int viewHeight) const {
-		int dx = std::max<int>(bounds.hotspotX, bounds.width - bounds.hotspotX);
-		int dy = std::max<int>(bounds.hotspotY, bounds.height - bounds.hotspotY);
-		int radius = (int)std::ceil(std::sqrt((double)dx * dx + (double)dy * dy));
-		int cx = bounds.centerX - offsetX;
-		int cy = bounds.centerY - offsetY;
+		const int cx = bounds.centerX - offsetX;
+		const int cy = bounds.centerY - offsetY;
 
-		return cx + radius < 0 || cx - radius > viewWidth ||
-			cy + radius < 0 || cy - radius > viewHeight;
+		const int ox = (cx < 0) ? -cx : (cx > viewWidth ? cx - viewWidth : 0);
+		const int oy = (cy < 0) ? -cy : (cy > viewHeight ? cy - viewHeight : 0);
+		if (ox == 0 && oy == 0)
+			return false; // center is inside view
+
+		const long long dx = std::max<int>(bounds.hotspotX, bounds.width - bounds.hotspotX);
+		const long long dy = std::max<int>(bounds.hotspotY, bounds.height - bounds.hotspotY);
+		const long long radiusSq = dx * dx + dy * dy;
+
+		return (long long)ox * ox + (long long)oy * oy > radiusSq;
 	}
 	inline bool IsRotatedOutsideView(ObjectInstance* instance, int offsetX, int offsetY, int viewWidth, int viewHeight) {
 		return IsRotatedOutsideView(GetInstanceBounds(instance), offsetX, offsetY, viewWidth, viewHeight);
