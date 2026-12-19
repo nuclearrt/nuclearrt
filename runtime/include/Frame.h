@@ -401,8 +401,7 @@ public:
 	//Collision detection
 	const CollisionInstanceBounds& GetInstanceBounds(ObjectInstance* instance);
 	void GetInstanceScroll(const ObjectInstance* instance, int& outScrollX, int& outScrollY) const;
-	inline bool IsRotatedOutsideView(ObjectInstance* instance, int offsetX, int offsetY, int viewWidth, int viewHeight) {
-		const CollisionInstanceBounds& bounds = GetInstanceBounds(instance);
+	inline bool IsRotatedOutsideView(const CollisionInstanceBounds& bounds, int offsetX, int offsetY, int viewWidth, int viewHeight) const {
 		int dx = std::max<int>(bounds.hotspotX, bounds.width - bounds.hotspotX);
 		int dy = std::max<int>(bounds.hotspotY, bounds.height - bounds.hotspotY);
 		int radius = (int)std::ceil(std::sqrt((double)dx * dx + (double)dy * dy));
@@ -412,10 +411,15 @@ public:
 		return cx + radius < 0 || cx - radius > viewWidth ||
 			cy + radius < 0 || cy - radius > viewHeight;
 	}
-	inline bool IsOutsideView(ObjectInstance* instance, int offsetX, int offsetY, int viewWidth, int viewHeight) {
-		const CollisionInstanceBounds& bounds = GetInstanceBounds(instance);
+	inline bool IsRotatedOutsideView(ObjectInstance* instance, int offsetX, int offsetY, int viewWidth, int viewHeight) {
+		return IsRotatedOutsideView(GetInstanceBounds(instance), offsetX, offsetY, viewWidth, viewHeight);
+	}
+	inline bool IsOutsideView(const CollisionInstanceBounds& bounds, int offsetX, int offsetY, int viewWidth, int viewHeight) const {
 		return bounds.maxX - offsetX < 0 || bounds.minX - offsetX > viewWidth ||
 			bounds.maxY - offsetY < 0 || bounds.minY - offsetY > viewHeight;
+	}
+	inline bool IsOutsideView(ObjectInstance* instance, int offsetX, int offsetY, int viewWidth, int viewHeight) {
+		return IsOutsideView(GetInstanceBounds(instance), offsetX, offsetY, viewWidth, viewHeight);
 	}
 	bool IsPointInRotatedBox(int worldX, int worldY, const CollisionInstanceBounds& bounds);
 	bool IsPixelSolid(const std::vector<uint8_t>& maskData, int width, int height, int x, int y);
