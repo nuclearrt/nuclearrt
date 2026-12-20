@@ -2,6 +2,8 @@
 
 #include <map>
 #include <algorithm>
+#include <charconv>
+#include <cstring>
 #include <math.h>
 #include <unordered_map>
 
@@ -29,21 +31,19 @@ void Frame::PostInitialize()
 {
 }
 
+
+static std::vector<unsigned int> handles;
 void Frame::Update()
 {
 	updateCount++;
 	
 	float deltaTime = Application::Instance().GetBackend()->platform->GetTimeDelta();
-
-	if (updateCount == 1)
-		deltaTime = 0.0f;
-	
 	GameTimer.Update(deltaTime);
 	scrollDirty = false;
 
 	DispatchTrueEvents();
 
-	std::vector<unsigned int> handles;
+	handles.clear();
 	handles.reserve(ObjectInstances.size());
 	for (auto& [handle, instance] : ObjectInstances)
 	{
@@ -276,11 +276,14 @@ void Frame::UpdateScrolling(int newX, int newY)
 		newLayerDx = static_cast<int>(layer.XCoefficient * newLayerDx);
 		oldLayerDy = static_cast<int>(layer.YCoefficient * oldLayerDy);
 		newLayerDy = static_cast<int>(layer.YCoefficient * newLayerDy);
+		int curX = instance->GetX().GetIntValue();
+		int curY = instance->GetY().GetIntValue();
 
-		int nX = (instance->GetX().GetIntValue() + oldLayerDx) - newLayerDx + deltaX;
-		int nY = (instance->GetY().GetIntValue() + oldLayerDy) - newLayerDy + deltaY;
+		int nX = (curX + oldLayerDx) - newLayerDx + deltaX;
+		int nY = (curY + oldLayerDy) - newLayerDy + deltaY;
 
-		instance->SetPosition(CValue(nX), CValue(nY));
+		if (nX != curX || nY != curY)
+			instance->SetPosition(CValue(nX), CValue(nY));
 	}
 }
 
@@ -308,86 +311,67 @@ void Frame::DrawLayer(Layer& layer)
 {
 	const int viewWidth = Application::Instance().GetAppData()->GetWindowWidth();
 	const int viewHeight = Application::Instance().GetAppData()->GetWindowHeight();
+	const int layerScrollX = static_cast<int>(scrollX * layer.XCoefficient);
+	const int layerScrollY = static_cast<int>(scrollY * layer.YCoefficient);
+	GraphicsBackend* graphics = Application::Instance().GetBackend()->graphics;
 
 	for (auto& instance : layer.instances)
 	{
-		//cull objects outside of view
-		if (instance->Type <= 3)
-		{
-			const CollisionInstanceBounds& bounds = GetInstanceBounds(instance);
-			int offsetX = scrollX;
-			int offsetY = scrollY;
-			if (instance->Type <= 1)
-			{
-				offsetX = static_cast<int>(offsetX * layer.XCoefficient);
-				offsetY = static_cast<int>(offsetY * layer.YCoefficient);
-			}
-
-			if (instance->Type == 2 && ((Active*)instance)->AutomaticRotation)
-			{
-				int dx = std::max<int>(bounds.hotspotX, bounds.width - bounds.hotspotX);
-				int dy = std::max<int>(bounds.hotspotY, bounds.height - bounds.hotspotY);
-				int radius = (int)std::ceil(std::sqrt((double)dx * dx + (double)dy * dy));
-				int cx = bounds.centerX - offsetX;
-				int cy = bounds.centerY - offsetY;
-
-				if (cx + radius < 0 || cx - radius > viewWidth ||
-					cy + radius < 0 || cy - radius > viewHeight)
-					continue;
-			}
-			else if (bounds.maxX - offsetX < 0 || bounds.minX - offsetX > viewWidth ||
-				bounds.maxY - offsetY < 0 || bounds.minY - offsetY > viewHeight)
-				continue;
-		}
-
 		if (instance->Type == 1)
 		{
-			auto& imageBank = ImageBank::Instance();
-			unsigned int imageId = ((Backdrop*)instance)->Image;
+			const CollisionInstanceBounds& bounds = GetInstanceBounds(instance);
+			//cull objects outside of view
+			if (bounds.width <= 0 || IsOutsideView(bounds, layerScrollX, layerScrollY, viewWidth, viewHeight))
+				continue;
 
-			Application::Instance().GetBackend()->graphics->DrawTexture(
-				imageId, instance->GetX().GetIntValue() - (scrollX * layer.XCoefficient), instance->GetY().GetIntValue() - (scrollY * layer.YCoefficient),
+			graphics->DrawTexture(
+				bounds.imageId, instance->GetX().GetIntValue() - layerScrollX, instance->GetY().GetIntValue() - layerScrollY,
 				0, 0, 0, 1.0f, 1.0f, instance->GetRGBCoefficient().GetIntValue(), instance->Effect, instance->GetBlendCoefficient().GetIntValue(), instance->effectInstance);
 		}
 		else if (instance->Type == 2)
 		{
-			if (!((Active*)instance)->Visible) continue;
-			if (((Active*)instance)->GetXScale() <= 0.0f || ((Active*)instance)->GetYScale() <= 0.0f) continue;
+			Active* active = static_cast<Active*>(instance);
+			if (!active->Visible) continue;
 
-			auto& imageBank = ImageBank::Instance();
-			auto& animations = ((Active*)instance)->animations;
-			unsigned int imageId = animations.GetCurrentImageHandle();
+			const CollisionInstanceBounds& bounds = GetInstanceBounds(instance);
+			if (bounds.scaleX <= 0.0f || bounds.scaleY <= 0.0f || bounds.width <= 0) continue;
 
-			auto imageInfo = imageBank.GetImage(imageId);
-			if (imageInfo)
+			//cull objects outside of view
+			if (active->AutomaticRotation
+				? IsRotatedOutsideView(bounds, scrollX, scrollY, viewWidth, viewHeight)
+				: IsOutsideView(bounds, scrollX, scrollY, viewWidth, viewHeight))
+				continue;
+
+			float angle = active->GetAngle();
+			if (active->AutomaticRotation)
 			{
-				float angle = ((Active*)instance)->GetAngle();
-				if (((Active*)instance)->AutomaticRotation)
+				auto& animations = active->animations;
+				auto movement = active->movements.GetCurrentMovement();
+				if (movement != nullptr && !animations.IsDirectionForced())
 				{
-					auto movement = ((Active*)instance)->movements.GetCurrentMovement();
-					if (movement != nullptr && !animations.IsDirectionForced())
-					{
-						angle += movement->GetMovementDirection() * 180.0f / 16.0f;
-					}
-					else
-					{
-						angle += animations.GetAutomaticRotationDirection() * 180.0f / 16.0f;
-					}
+					angle += movement->GetMovementDirection() * 180.0f / 16.0f;
 				}
-
-				Application::Instance().GetBackend()->graphics->DrawTexture(
-					imageId, instance->GetX().GetIntValue() - scrollX, instance->GetY().GetIntValue() - scrollY,
-					imageInfo->HotspotX, imageInfo->HotspotY, 
-					angle, ((Active*)instance)->GetXScale().GetDoubleValue(), ((Active*)instance)->GetYScale().GetDoubleValue(), instance->GetRGBCoefficient().GetIntValue(), instance->Effect, instance->GetBlendCoefficient().GetIntValue(), instance->effectInstance,
-					instance->AngleQuality || ((Active*)instance)->ScaleQuality);
+				else
+				{
+					angle += animations.GetAutomaticRotationDirection() * 180.0f / 16.0f;
+				}
 			}
+
+			graphics->DrawTexture(
+				bounds.imageId, instance->GetX().GetIntValue() - scrollX, instance->GetY().GetIntValue() - scrollY,
+				bounds.rawHotspotX, bounds.rawHotspotY,
+				angle, bounds.scaleX, bounds.scaleY, instance->GetRGBCoefficient().GetIntValue(), instance->Effect, instance->GetBlendCoefficient().GetIntValue(), instance->effectInstance,
+				instance->AngleQuality || active->ScaleQuality);
 		}
 		else if (instance->Type == 3) // Text
 		{
 			if (!((StringObject*)instance)->Visible) continue;
+			//cull objects outside of view
+			if (IsOutsideView(instance, scrollX, scrollY, viewWidth, viewHeight))
+				continue;
 
-			std::string text = ((StringObject*)instance)->GetText().GetStringValue();
-			Application::Instance().GetBackend()->graphics->DrawText(
+			const std::string& text = ((StringObject*)instance)->GetTextRef();
+			graphics->DrawText(
 				FontBank::Instance().GetFont(((StringObject*)instance)->GetFont()),
 				instance->GetX().GetIntValue() - scrollX,
 				instance->GetY().GetIntValue() - scrollY,
@@ -417,7 +401,7 @@ void Frame::DrawLayer(Layer& layer)
 			}
 			else if (counter->DisplayType == 2 || counter->DisplayType == 3) // Bar
 			{
-				Application::Instance().GetBackend()->graphics->DrawCounterBar(instance->GetX().GetIntValue() - scrollX, instance->GetY().GetIntValue() - scrollY, (Counter*)counter);
+				graphics->DrawCounterBar(instance->GetX().GetIntValue() - scrollX, instance->GetY().GetIntValue() - scrollY, (Counter*)counter);
 			}
 			else if (counter->DisplayType == 4) // Animation
 			{
@@ -436,7 +420,7 @@ void Frame::DrawLayer(Layer& layer)
 							y += imageHeight;
 						}
 
-						Application::Instance().GetBackend()->graphics->DrawTexture(counter->Frames[0], x, y, 0, 0, 0, 1.0f, 1.0f, instance->GetRGBCoefficient().GetIntValue(), instance->Effect, instance->GetBlendCoefficient().GetIntValue(), instance->effectInstance);
+						graphics->DrawTexture(counter->Frames[0], x, y, 0, 0, 0, 1.0f, 1.0f, instance->GetRGBCoefficient().GetIntValue(), instance->Effect, instance->GetBlendCoefficient().GetIntValue(), instance->effectInstance);
 						x += imageWidth;
 					}
 				}
@@ -464,16 +448,17 @@ void Frame::DrawLayer(Layer& layer)
 					}
 					
 					imageID = counter->Frames[frameIndex];
-
-					Application::Instance().GetBackend()->graphics->DrawTexture(imageID, instance->GetX().GetIntValue() - scrollX, instance->GetY().GetIntValue() - scrollY, 0, 0, 0, 1.0f, 1.0f, instance->GetRGBCoefficient().GetIntValue(), instance->Effect, instance->GetBlendCoefficient().GetIntValue(), instance->effectInstance);
+					graphics->DrawTexture(imageID, instance->GetX().GetIntValue() - scrollX, instance->GetY().GetIntValue() - scrollY, 0, 0, 0, 1.0f, 1.0f, instance->GetRGBCoefficient().GetIntValue(), instance->Effect, instance->GetBlendCoefficient().GetIntValue(), instance->effectInstance);
 				}
 			}
 		}
 		else if (instance->Type == 0) // Quick backdrop
 		{
-			int scrollXOffset = scrollX * layer.XCoefficient;
-			int scrollYOffset = scrollY * layer.YCoefficient;
-			Application::Instance().GetBackend()->graphics->DrawQuickBackdrop(instance->GetX().GetIntValue() - scrollXOffset, instance->GetY().GetIntValue() - scrollYOffset, ((QuickBackdrop*)instance)->Width, ((QuickBackdrop*)instance)->Height, &((QuickBackdrop*)instance)->shape, instance->GetRGBCoefficient().GetIntValue(), instance->Effect, instance->GetBlendCoefficient().GetIntValue(), instance->effectInstance);
+			//cull objects outside of view
+			if (IsOutsideView(instance, layerScrollX, layerScrollY, viewWidth, viewHeight))
+				continue;
+
+			graphics->DrawQuickBackdrop(instance->GetX().GetIntValue() - layerScrollX, instance->GetY().GetIntValue() - layerScrollY, ((QuickBackdrop*)instance)->Width, ((QuickBackdrop*)instance)->Height, &((QuickBackdrop*)instance)->shape, instance->GetRGBCoefficient().GetIntValue(), instance->Effect, instance->GetBlendCoefficient().GetIntValue(), instance->effectInstance);
 		}
 		else if (instance->Type >= 32) // Extension
 		{
@@ -485,86 +470,75 @@ void Frame::DrawLayer(Layer& layer)
 
 void Frame::DrawCounterNumbers(CounterBase *counter, int value, int x, int y)
 {
-	std::string valueString = std::to_string(value);
-	int numDigits = valueString.size();
+	// IntDigitCount is int8_t (max 127), plus one char for '-'
+	constexpr int kMaxCounterChars = 128;
+	char buf[kMaxCounterChars];
+	auto [ptr, ec] = std::to_chars(buf, buf + sizeof(buf), value);
 
-	if (counter->IntDigitCount > 0) numDigits = counter->IntDigitCount;
-
-	bool negative = false;
-	if (value < 0)
-	{
-		negative = true;
-		valueString = valueString.substr(1);
-	}
+	int stringSize = static_cast<int>(ptr - buf);
+	int intDigitCount = static_cast<int>(static_cast<signed char>(counter->IntDigitCount));
+	bool negative = value < 0;
 
 	//Fixed Size
-	if (counter->IntDigitCount > 0)
+	if (intDigitCount > 0)
 	{
-		if (counter->IntDigitCount > valueString.size()) //Add leading zeros
+		int insertPos = negative ? 1 : 0;
+		// stringSize includes the '-', intDigitCount does not
+		int digitCount = stringSize - insertPos;
+
+		if (intDigitCount > digitCount) //Add leading zeros
 		{
-			while (valueString.size() < counter->IntDigitCount)
-			{
-				valueString = "0" + valueString;
-			}
+			int zeroCount = intDigitCount - digitCount;
+			// shift the existing digits to the right to make space for leading zeros
+			std::memmove(buf + insertPos + zeroCount, buf + insertPos, digitCount);
+			// fill leading zeros right after the sign
+			std::memset(buf + insertPos, '0', zeroCount);
 		}
 		else //Remove extra digits
 		{
-			valueString = valueString.substr(valueString.size() - counter->IntDigitCount);
+			std::memmove(buf + insertPos, buf + insertPos + (digitCount - intDigitCount), intDigitCount);
 		}
-	}		
 
-	if (negative)
-	{
-		valueString = "-" + valueString;
-		numDigits++;
+		stringSize = insertPos + intDigitCount;
 	}
 
-	//Counter char map
-	std::string charMap = "0123456789-+.e";
+	const ImageBank& imageBank = ImageBank::Instance();
+	const ImageInfo* images[kMaxCounterChars];
 
-	//get the total width of the string to be displayed
 	int totalWidth = 0;
-	for (int i = 0; i < numDigits; i++)
-	{
-		if (i >= valueString.size())
-		{
-			break;
-		}
-
-		int imageIndex = charMap.find(valueString[i]);
-		totalWidth += ImageBank::Instance().GetImage(counter->Frames[imageIndex])->Width;
-	}
-
-	//Get height of the tallest character displayed
 	int MaxHeight = 0;
-	for (int i = 0; i < numDigits; i++)
-	{
-		if (i >= valueString.size())
-		{
-			break;
-		}
 
-		int imageIndex = charMap.find(valueString[i]);
-		MaxHeight = std::max((unsigned short)MaxHeight, ImageBank::Instance().GetImage(counter->Frames[imageIndex])->Height);
+	for (int i = 0; i < stringSize; i++)
+	{
+		int imageIndex = CounterImageIndex(buf[i]);
+		const ImageInfo* imageInfo = (imageIndex >= 0 && imageIndex < static_cast<int>(counter->Frames.size()))
+			? imageBank.GetImage(counter->Frames[imageIndex])
+			: nullptr;
+		images[i] = imageInfo;
+		if (imageInfo)
+		{
+			//Get height of the tallest character displayed
+			MaxHeight = std::max((unsigned short)MaxHeight, imageInfo->Height);
+			//get the total width of the string to be displayed
+			totalWidth += imageInfo->Width;
+		}
 	}
 
 	int currentX = x - totalWidth;
+	int currentY = y - MaxHeight;
+	int blend = counter->GetBlendCoefficient().GetIntValue();
+	GraphicsBackend* graphics = Application::Instance().GetBackend()->graphics;
 
 	//Draw
-	for (int i = 0; i < numDigits; i++)
+	for (int i = 0; i < stringSize; i++)
 	{
-		if (i >= valueString.size())
-		{
-			break;
-		}
-
-		int imageIndex = charMap.find(valueString[i]);
-		auto imageInfo = ImageBank::Instance().GetImage(counter->Frames[imageIndex]);
+		const ImageInfo* imageInfo = images[i];
 		if (imageInfo)
 		{
-			Application::Instance().GetBackend()->graphics->DrawTexture(
-				counter->Frames[imageIndex], currentX, y - MaxHeight,
-				0, 0, 0, 1.0f, 1.0f, counter->GetRGBCoefficient().GetIntValue(), counter->Effect, counter->GetBlendCoefficient().GetIntValue(), counter->effectInstance);
+			int imageIndex = CounterImageIndex(buf[i]);
+			graphics->DrawTexture(
+				counter->Frames[imageIndex], currentX, currentY,
+				0, 0, 0, 1.0f, 1.0f, counter->GetRGBCoefficient().GetIntValue(), counter->Effect, blend, counter->effectInstance);
 			currentX += imageInfo->Width;
 		}
 	}
@@ -852,24 +826,11 @@ bool Frame::IsCollidingWithBackground(ObjectInstance *instance)
 	// Check collision with all backdrop objects
 	for (auto& backdropInstance : Layers[instance->Layer].instances)
 	{
-		// Check only against (Quick) backdrop objects
-		if (backdropInstance->Type == 1)
-		{
-			Backdrop* backdrop = (Backdrop*)backdropInstance;
-			
-			// Check if this backdrop is an obstacle
-			if (backdrop->ObstacleType > 0) {
-				if (IsColliding(instance, backdrop)) return true;
-			}
-		}
-		else if (backdropInstance->Type == 0)
-		{
-			QuickBackdrop* quickBackdrop = (QuickBackdrop*)backdropInstance;
-			
-			// Check if this backdrop is an obstacle
-			if (quickBackdrop->ObstacleType > 0) {
-				if (IsColliding(instance, quickBackdrop)) return true;
-			}
+		if (backdropInstance->Type != 0 && backdropInstance->Type != 1) continue; // only check against backdrops
+		unsigned int obstacleType = (backdropInstance->Type == 0 ? ((QuickBackdrop*)backdropInstance)->ObstacleType : ((Backdrop*)backdropInstance)->ObstacleType);
+
+		if (obstacleType > 0) {
+			if (IsColliding(instance, backdropInstance)) return true;
 		}
 	}
 	

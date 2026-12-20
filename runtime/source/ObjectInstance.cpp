@@ -12,6 +12,18 @@
 
 constexpr float PI = 3.14159265358979323846f;
 
+static inline int Min4(int a, int b, int c, int d) noexcept {
+	int m1 = a < b ? a : b;
+	int m2 = c < d ? c : d;
+	return m1 < m2 ? m1 : m2;
+}
+
+static inline int Max4(int a, int b, int c, int d) noexcept {
+	int m1 = a > b ? a : b;
+	int m2 = c > d ? c : d;
+	return m1 > m2 ? m1 : m2;
+}
+
 static inline unsigned int GetCurrentImageId(const ObjectInstance* instance) {
 	if (instance->Type == 2) { // Active object
 		return ((const Active*)instance)->animations.GetCurrentImageHandle();
@@ -43,10 +55,19 @@ const CollisionInstanceBounds& ObjectInstance::GetBounds() const {
 			if (imageInfo) {
 				bounds.maskWidth = imageInfo->Width;
 				bounds.maskHeight = imageInfo->Height;
-				hotspotX = (int)std::lround(imageInfo->HotspotX * bounds.scaleX);
-				hotspotY = (int)std::lround(imageInfo->HotspotY * bounds.scaleY);
-				bounds.width = std::max((int)std::lround(imageInfo->Width * bounds.scaleX), 1);
-				bounds.height = std::max((int)std::lround(imageInfo->Height * bounds.scaleY), 1);
+				bounds.rawHotspotX = imageInfo->HotspotX;
+				bounds.rawHotspotY = imageInfo->HotspotY;
+				if (bounds.scaleX == 1.0f && bounds.scaleY == 1.0f) {
+					hotspotX = imageInfo->HotspotX;
+					hotspotY = imageInfo->HotspotY;
+					bounds.width = std::max<int>(imageInfo->Width, 1);
+					bounds.height = std::max<int>(imageInfo->Height, 1);
+				} else {
+					hotspotX = (int)std::lround(imageInfo->HotspotX * bounds.scaleX);
+					hotspotY = (int)std::lround(imageInfo->HotspotY * bounds.scaleY);
+					bounds.width = std::max((int)std::lround(imageInfo->Width * bounds.scaleX), 1);
+					bounds.height = std::max((int)std::lround(imageInfo->Height * bounds.scaleY), 1);
+				}
 			}
 		} else if (Type == 1) { // Backdrop
 			auto imageInfo = ImageBank::Instance().GetImage(imageId);
@@ -88,40 +109,39 @@ const CollisionInstanceBounds& ObjectInstance::GetBounds() const {
 
 		int x1 = drawX - hotspotX;
 		int y1 = drawY - hotspotY;
-		int x2 = x1 + bounds.width;
-		int y2 = y1;
-		int x3 = x1;
-		int y3 = y1 + bounds.height;
-		int x4 = x2;
-		int y4 = y3;
 
-		if (bounds.angle != 0) {
+		if (bounds.angle == 0) {
+			bounds.minX = x1;
+			bounds.minY = y1;
+			bounds.maxX = x1 + bounds.width;
+			bounds.maxY = y1 + bounds.height;
+		} else {
 			float rotationAngle = 360.0f - bounds.angle;
 			float radians = rotationAngle * (PI / 180.0f);
 			float cosA = std::cos(radians);
 			float sinA = std::sin(radians);
-			float dx1 = x1 - bounds.centerX, dy1 = y1 - bounds.centerY;
-			float dx2 = x2 - bounds.centerX, dy2 = y2 - bounds.centerY;
-			float dx3 = x3 - bounds.centerX, dy3 = y3 - bounds.centerY;
-			float dx4 = x4 - bounds.centerX, dy4 = y4 - bounds.centerY;
 
-			x1 = bounds.centerX + (int)(dx1 * cosA - dy1 * sinA);
-			y1 = bounds.centerY + (int)(dx1 * sinA + dy1 * cosA);
-			x2 = bounds.centerX + (int)(dx2 * cosA - dy2 * sinA);
-			y2 = bounds.centerY + (int)(dx2 * sinA + dy2 * cosA);
-			x3 = bounds.centerX + (int)(dx3 * cosA - dy3 * sinA);
-			y3 = bounds.centerY + (int)(dx3 * sinA + dy3 * cosA);
-			x4 = bounds.centerX + (int)(dx4 * cosA - dy4 * sinA);
-			y4 = bounds.centerY + (int)(dx4 * sinA + dy4 * cosA);
+			float dx1 = static_cast<float>(-hotspotX);
+			float dy1 = static_cast<float>(-hotspotY);
+			float dx2 = dx1 + static_cast<float>(bounds.width);
+			float dy3 = dy1 + static_cast<float>(bounds.height);
+
+			int rx1 = drawX + static_cast<int>(dx1 * cosA - dy1 * sinA);
+			int ry1 = drawY + static_cast<int>(dx1 * sinA + dy1 * cosA);
+			int rx2 = drawX + static_cast<int>(dx2 * cosA - dy1 * sinA);
+			int ry2 = drawY + static_cast<int>(dx2 * sinA + dy1 * cosA);
+			int rx3 = drawX + static_cast<int>(dx1 * cosA - dy3 * sinA);
+			int ry3 = drawY + static_cast<int>(dx1 * sinA + dy3 * cosA);
+			int rx4 = drawX + static_cast<int>(dx2 * cosA - dy3 * sinA);
+			int ry4 = drawY + static_cast<int>(dx2 * sinA + dy3 * cosA);
 
 			bounds.cosInv = cosA;
 			bounds.sinInv = -sinA;
+			bounds.minX = Min4(rx1, rx2, rx3, rx4);
+			bounds.minY = Min4(ry1, ry2, ry3, ry4);
+			bounds.maxX = Max4(rx1, rx2, rx3, rx4);
+			bounds.maxY = Max4(ry1, ry2, ry3, ry4);
 		}
-
-		bounds.minX = std::min({x1, x2, x3, x4});
-		bounds.minY = std::min({y1, y2, y3, y4});
-		bounds.maxX = std::max({x1, x2, x3, x4});
-		bounds.maxY = std::max({y1, y2, y3, y4});
 
 		collisionBoundsDirty = false;
 		collisionBounds = bounds;
