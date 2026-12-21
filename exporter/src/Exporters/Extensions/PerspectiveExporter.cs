@@ -24,8 +24,9 @@ public class PerspectiveExporter : ExtensionExporter
 		int offset = reader.ReadInt32();
 		int sineWaveWaves = reader.ReadInt32();
 		string perspectiveDir = reader.ReadBoolean().ToString().ToLower();
+		string resample = reader.ReadBoolean().ToString().ToLower();
 
-		return CreateExtension($"{width}, {height}, {effect}, {direction}, {zoomValue}, {offset}, {sineWaveWaves}, {perspectiveDir}");
+		return CreateExtension($"{width}, {height}, {effect}, {direction}, {zoomValue}, {offset}, {sineWaveWaves}, {perspectiveDir}, {resample}");
 	}
 
 	public override string ExportAction(EventBase eventBase, int actionNum, ref string nextLabel, ref int orIndex, Dictionary<string, object>? parameters = null, bool isGlobal = false)
@@ -69,6 +70,12 @@ public class PerspectiveExporter : ExtensionExporter
 				break;
 			case 13: // Set Height
 				result.Append(ForEachInstance(eventBase, $"SetHeight({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)})"));
+				break;
+			case 14: // Set Resample On
+				result.Append(ForEachInstance(eventBase, "SetResample(true)"));
+				break;
+			case 15: // Set Resample Off
+				result.Append(ForEachInstance(eventBase, "SetResample(false)"));
 				break;
 			case 16: // Set effect to Sine Offset
 				result.Append(ForEachInstance(eventBase, "SetEffectType(3)"));

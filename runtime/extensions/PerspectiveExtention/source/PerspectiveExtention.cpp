@@ -1,7 +1,5 @@
 #include "PerspectiveExtention.h"
 
-#include <algorithm>
-
 #include "Active.h"
 #include "Application.h"
 #include "GraphicsBackend.h"
@@ -16,274 +14,217 @@
 #define SHADER_PREFIX "#version 330 core\r\n"
 #endif
 
-const std::string panoramaShader = R"(
-in vec2 TexCoord;
-out vec4 FragColor;
-
-uniform sampler2D uTexture;
-uniform vec4 uColor;
-
-uniform float fB;
-uniform int pDir;
-
-void main() {
-    vec2 posTex;
-	float fC;
-	
-	if(pDir == 0)
-	{
-		fC =  max(0.02, 1.0+(fB - 1.0)*4.0*pow((TexCoord.s-0.5),2.0));
-		posTex = TexCoord * vec2(1.0, fC) + vec2(0.0, (1.0-fC)/2.0);
-	}
-	else
-	{
-		fC =  max(0.05, 1.0+(fB - 1.0)*4.0*pow((TexCoord.t-0.5),2.0));
-		posTex = TexCoord * vec2(fC, 1.0) + vec2((1.0-fC)/2.0, 0.0);
-	}
-	
-	FragColor = texture(uTexture, posTex);
-}
-)";
-
 const std::string perspectiveShader = R"(
 in vec2 TexCoord;
 out vec4 FragColor;
 
 uniform sampler2D uTexture;
-uniform vec4 uColor;
 
-uniform float fA;
-uniform float fB;
-uniform int pDir;
+uniform float RectX;
+uniform float RectY;
+uniform float RectWidth;
+uniform float RectHeight;
+
+uniform int Width;
+uniform int Height;
+uniform int Effect;
+uniform int Vertical;
+uniform int Reverse;
+uniform int Resample;
+uniform int Zoom;
+uniform float WaveIncrement;
+uniform float Offset;
+
+int waveSize(int size, float wave)
+{
+	return max(1, int(float(size) - float(Zoom) * (1.0001 - wave)));
+}
 
 void main()
 {
-	vec2 posTex;
+	vec2 rectPos = vec2(RectX, RectY);
+	vec2 rectSize = vec2(RectWidth, RectHeight);
 
-	if (pDir != 0)
+	vec2 pos = rectPos + vec2(TexCoord.x, 1.0 - TexCoord.y) * rectSize;
+	if (pos.x < 0.0 || pos.y < 0.0 || pos.x >= float(Width) || pos.y >= float(Height))
+		discard;
+
+	bool rows = (Vertical != 0) != (Effect == 3);
+	vec2 p = rows ? pos.yx : pos;
+	ivec2 size = rows ? ivec2(Height, Width) : ivec2(Width, Height);
+
+	int line = int(p.x);
+	float wave = sin((float(line) * WaveIncrement + Offset) * (3.141592 / 180.0));
+
+	if (Effect == 3) // Sine Offset
 	{
-    	float ScreenX = (fA-(fA-fB)*(1.0-TexCoord.y));
-		posTex = TexCoord * vec2(ScreenX, 1.0) + vec2((1.0-ScreenX)/2.0, 0.0);
+		p.y -= float(int(wave * 0.9999 * float(Zoom))); // same precision issue as waveSize
+		if (p.y < 0.0 || p.y >= float(size.y))
+		{
+			FragColor = vec4(0.0, 0.0, 0.0, 1.0); // uncovered area is black
+			return;
+		}
 	}
 	else
 	{
-		float ScreenY = (fA-(fA-fB)*TexCoord.x);
-		posTex = TexCoord * vec2(1.0, ScreenY) + vec2(0.0, (1.0-ScreenY)/2.0);
+		int lineSize;
+		if (Effect == 0) // Panorama
+		{
+			lineSize = waveSize(size.y, sin(float(line - size.x / 2) / (float(size.x) / 3.1415) + 3.1415 / 2.0));
+		}
+		else if (Effect == 1) // Perspective
+		{
+			int lineZoom = ((Reverse != 0 ? size.x - line - 1 : line) * Zoom) / size.x;
+			if (size.y + lineZoom <= 0)
+				discard;
+			lineSize = int(float(size.y) / (float(size.y + lineZoom) / float(size.y)) + 0.5);
+		}
+		else // Sine Waves
+		{
+			lineSize = waveSize(size.y, wave);
+		}
+		p.y = float(size.y / 2 - lineSize / 2) + p.y * float(lineSize) / float(size.y);
 	}
-	
-	FragColor = texture(uTexture, posTex);
-}
-)";
 
-const std::string sineWavesShader = R"(
-in vec2 TexCoord;
-out vec4 FragColor;
+	vec2 uv = ((rows ? p.yx : p) - rectPos) / rectSize;
+	if (uv.x < 0.0 || uv.y < 0.0 || uv.x >= 1.0 || uv.y >= 1.0)
+	{
+		if (Effect != 3)
+			discard;
+		FragColor = vec4(0.0, 0.0, 0.0, 1.0);
+		return;
+	}
+	uv.y = 1.0 - uv.y;
 
-uniform sampler2D uTexture;
-uniform vec4 uColor;
-
-uniform float Zoom;
-uniform float WaveIncrement;
-uniform float Offset;
-uniform int pDir;
-
-#define delta 3.141592/180.0
-
-void main()
-{
-    vec2 posTex;
-
-    if(pDir != 0)
-    {
-        float y= 1.0 - TexCoord.y;
-
-        float ScreenX = 1.0 + sin((y*WaveIncrement+Offset)*delta)*Zoom-Zoom;
-        posTex = TexCoord * vec2(ScreenX, 1.0) + vec2((1.0-ScreenX)/2.0, 0.0);
-    }
-    else
-    {
-        float ScreenY = 1.0 + sin((TexCoord.x*WaveIncrement+Offset)*delta)*Zoom-Zoom;
-        posTex = TexCoord * vec2(1.0, ScreenY) + vec2(0.0, (1.0-ScreenY)/2.0);
-    }
-
-    FragColor = texture(uTexture, posTex);
-}
-)";
-
-const std::string sineOffsetShader = R"(
-in vec2 TexCoord;
-out vec4 FragColor;
-
-uniform sampler2D uTexture;
-uniform vec4 uColor;
-
-uniform float Zoom;
-uniform float WaveIncrement;
-uniform float Offset;
-uniform int pDir;
-
-#define delta 3.141592/180.0
-
-void main()
-{
-    vec2 posTex;
-
-    if(pDir == 0)
-    {
-        mediump float y = 1.0 - TexCoord.y;
-
-        float ScreenX = 1.0 + sin((y*WaveIncrement+Offset)*delta)*Zoom;
-        posTex = (TexCoord + vec2((1.0-ScreenX)/2.0, 0.0));
-    }
-    else
-    {
-        mediump float x = TexCoord.x*WaveIncrement+Offset;
-
-        float ScreenY = 1.0 - sin(x*delta)*Zoom;
-        posTex = (TexCoord+ vec2(0.0, (2.0-2.0*ScreenY)/2.0));
-    }
-
-    FragColor = texture(uTexture, posTex);
+	if (Resample != 0)
+	{
+		FragColor = texture(uTexture, uv);
+	}
+	else
+	{
+		ivec2 texSize = textureSize(uTexture, 0);
+		FragColor = texelFetch(uTexture, min(ivec2(uv * vec2(texSize)), texSize - 1), 0);
+	}
 }
 )";
 
 void PerspectiveExtention::Initialize()
 {
-    SetEffectType(effect);
+#ifdef NUCLEAR_BACKEND_SDL3
+	auto* sdl3graphics = dynamic_cast<SDL3GraphicsBackend*>(Application::Instance().GetBackend()->graphics);
+	if (!sdl3graphics) {
+		return;
+	}
+
+	sdl3graphics->LoadShader("perspective", SHADER_PREFIX + perspectiveShader);
+
+	effectInstance = new EffectInstance("perspective", {
+		::EffectParameter("RectX", 1, 0.0f),
+		::EffectParameter("RectY", 1, 0.0f),
+		::EffectParameter("RectWidth", 1, 0.0f),
+		::EffectParameter("RectHeight", 1, 0.0f),
+		::EffectParameter("Width", 0, 0),
+		::EffectParameter("Height", 0, 0),
+		::EffectParameter("Effect", 0, 0),
+		::EffectParameter("Vertical", 0, 0),
+		::EffectParameter("Reverse", 0, 0),
+		::EffectParameter("Resample", 0, 0),
+		::EffectParameter("Zoom", 0, 0),
+		::EffectParameter("WaveIncrement", 1, 0.0f),
+		::EffectParameter("Offset", 1, 0.0f),
+	});
+#endif
 }
 
 void PerspectiveExtention::SetEffectType(char effect)
 {
-	#ifdef NUCLEAR_BACKEND_SDL3
-	auto* sdl3graphics = dynamic_cast<SDL3GraphicsBackend*>(Application::Instance().GetBackend()->graphics);
-	if (!sdl3graphics) {
-		return;
-    }
-	
-	if (effectInstance) {
-		delete effectInstance;
-		effectInstance = nullptr;
-	}
-
-    switch (effect) {
-		case 0: // Panorama
-			sdl3graphics->LoadShader("panorama", SHADER_PREFIX + panoramaShader);
-			effectInstance = new EffectInstance("panorama", {
-				::EffectParameter("fB", 1, 0.0f),
-				::EffectParameter("pDir", 0, 0),
-			});
-		break;
-        case 1: // Perspective
-			sdl3graphics->LoadShader("perspective", SHADER_PREFIX + perspectiveShader);
-			effectInstance = new EffectInstance("perspective", {
-				::EffectParameter("fA", 1, 0.0f),
-				::EffectParameter("fB", 1, 0.0f),
-				::EffectParameter("pDir", 0, 0),
-			});
-		break;
-		case 2: // Sine Waves
-			sdl3graphics->LoadShader("sineWaves", SHADER_PREFIX + sineWavesShader);
-			effectInstance = new EffectInstance("sineWaves", {
-				::EffectParameter("Zoom", 1, 0.0f),
-				::EffectParameter("WaveIncrement", 1, 0.0f),
-				::EffectParameter("Offset", 1, 0.0f),
-				::EffectParameter("pDir", 0, 0),
-			});
-		break;
-		case 3: // Sine Offset
-			sdl3graphics->LoadShader("sineOffset", SHADER_PREFIX + sineOffsetShader);
-			effectInstance = new EffectInstance("sineOffset", {
-				::EffectParameter("Zoom", 1, 0.0f),
-				::EffectParameter("WaveIncrement", 1, 0.0f),
-				::EffectParameter("Offset", 1, 0.0f),
-				::EffectParameter("pDir", 0, 0),
-			});
-		break;
-    }
-	#endif
-
 	this->effect = effect;
-	UpdateShaderParameters();
+}
+
+void PerspectiveExtention::SetResample(bool resample)
+{
+	this->resample = resample;
 }
 
 void PerspectiveExtention::SetDirection(bool direction)
 {
     this->direction = direction;
-	UpdateShaderParameters();
 }
 
 void PerspectiveExtention::SetPerspectiveDirection(bool perspectiveDir)
 {
     this->perspectiveDir = perspectiveDir;
-	UpdateShaderParameters();
 }
 
 void PerspectiveExtention::SetWidth(CValue width)
 {
 	this->width = width.GetIntValue();
-	UpdateShaderParameters();
 }
 
 void PerspectiveExtention::SetHeight(CValue height)
 {
 	this->height = height.GetIntValue();
-	UpdateShaderParameters();
 }
 
 void PerspectiveExtention::SetZoomValue(CValue zoomValue)
 {
 	this->zoomValue = zoomValue.GetIntValue();
-	UpdateShaderParameters();
 }
 
 void PerspectiveExtention::SetOffset(CValue offset)
 {
 	this->offset = offset.GetIntValue();
-	UpdateShaderParameters();
 }
 
 void PerspectiveExtention::SetSineWaveWaves(CValue sineWaveWaves)
 {
 	this->sineWaveWaves = sineWaveWaves.GetIntValue();
-	UpdateShaderParameters();
-}
-
-void PerspectiveExtention::UpdateShaderParameters()
-{	
-    if (effectInstance) {
-		int objSize = direction == 0 ? height : width;
-
-        effectInstance->SetParameter("pDir", direction ? 1 : 0);
-
-		if (effect == 0)
-		{
-			effectInstance->SetParameter("fB", std::max(1.0f, (float)(objSize - zoomValue)) / std::max(1.0f, (float)objSize));
-		}
-		else if (effect == 1)
-		{
-			float slope1 = (((float) objSize / ((float) (zoomValue + objSize) / (float) objSize)) + 0.5) / (float) objSize;
-			float slope2 = ((float) objSize + 0.5) / (float) objSize;
-			effectInstance->SetParameter("fA", perspectiveDir ? slope1 : slope2);
-			effectInstance->SetParameter("fB", perspectiveDir ? slope2 : slope1);
-		}
-		else if (effect == 2)
-		{
-			int objSize2 = direction == 0 ? width : height;
-
-			effectInstance->SetParameter("Zoom", (float)zoomValue / (float)objSize);
-			effectInstance->SetParameter("WaveIncrement", ((float) (sineWaveWaves * 360) / (float) height) * (float) objSize2);
-			effectInstance->SetParameter("Offset", (float)offset);
-		}
-		else if (effect == 3)
-		{
-			effectInstance->SetParameter("Zoom", (float)zoomValue / (float)height);
-			effectInstance->SetParameter("WaveIncrement", ((float) (sineWaveWaves * 360) / (float) height) * (float) objSize);
-			effectInstance->SetParameter("Offset", (float)offset);
-		}
-    }
 }
 
 void PerspectiveExtention::Draw(int scrollX, int scrollY)
 {
-    Application::Instance().GetBackend()->graphics->DrawEffectRect(GetX().GetIntValue() - scrollX, GetY().GetIntValue() - scrollY, width, height, 0, 0, 0, effectInstance);
+	if (!effectInstance || effect > 3 || width <= 0 || height <= 0) {
+		return;
+	}
+
+	int x = GetX().GetIntValue() - scrollX;
+	int y = GetY().GetIntValue() - scrollY;
+
+	int screenWidth = std::min(Application::Instance().GetAppData()->GetWindowWidth(), Application::Instance().GetCurrentFrame()->Width);
+	int screenHeight = std::min(Application::Instance().GetAppData()->GetWindowHeight(), Application::Instance().GetCurrentFrame()->Height);
+	int left = std::max(0, x);
+	int top = std::max(0, y);
+	int right = std::min(x + width, screenWidth);
+	int bottom = std::min(y + height, screenHeight);
+	if (left >= right || top >= bottom) {
+		return;
+	}
+
+	// a negative zoom shrinks the image, which pulls in pixels from outside the object
+	if (zoomValue < 0 && effect != 3) {
+		if (direction) {
+			left = 0;
+			right = screenWidth;
+		}
+		else {
+			top = 0;
+			bottom = screenHeight;
+		}
+	}
+
+	effectInstance->SetParameter("RectX", (float)(left - x));
+	effectInstance->SetParameter("RectY", (float)(top - y));
+	effectInstance->SetParameter("RectWidth", (float)(right - left));
+	effectInstance->SetParameter("RectHeight", (float)(bottom - top));
+	effectInstance->SetParameter("Width", (int)width);
+	effectInstance->SetParameter("Height", (int)height);
+	effectInstance->SetParameter("Effect", (int)effect);
+	effectInstance->SetParameter("Vertical", direction ? 1 : 0);
+	effectInstance->SetParameter("Reverse", perspectiveDir ? 1 : 0);
+	effectInstance->SetParameter("Resample", resample ? 1 : 0);
+	effectInstance->SetParameter("Zoom", zoomValue);
+	effectInstance->SetParameter("WaveIncrement", (float)(sineWaveWaves * 360) / (float)height);
+	effectInstance->SetParameter("Offset", (float)(offset % 360));
+
+	Application::Instance().GetBackend()->graphics->DrawEffectRect(left, top, right - left, bottom - top, 0, 0, 0, effectInstance);
 }

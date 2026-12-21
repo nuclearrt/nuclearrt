@@ -4,17 +4,16 @@
 	
 class PerspectiveExtention : public Extension {
 public:
-PerspectiveExtention(unsigned int objectInfoHandle, int type, std::string name, short width, short height, char effect, bool direction, int zoomValue, int offset, int sineWaveWaves, bool perspectiveDir)
-		: Extension(objectInfoHandle, type, name), width(width), height(height), effect(effect), direction(direction), zoomValue(zoomValue), offset(offset), sineWaveWaves(sineWaveWaves), perspectiveDir(perspectiveDir) {}
+PerspectiveExtention(unsigned int objectInfoHandle, int type, std::string name, short width, short height, char effect, bool direction, int zoomValue, int offset, int sineWaveWaves, bool perspectiveDir, bool resample)
+		: Extension(objectInfoHandle, type, name), width(width), height(height), effect(effect), direction(direction), zoomValue(zoomValue), offset(offset), sineWaveWaves(sineWaveWaves), perspectiveDir(perspectiveDir), resample(resample) {}
 
 	void Initialize() override;
 	void Draw(int scrollX, int scrollY) override;
 
-	void UpdateShaderParameters();
-
 	void SetEffectType(char effect);
 	void SetDirection(bool direction);
 	void SetPerspectiveDirection(bool perspectiveDir);
+	void SetResample(bool resample);
 
 	void SetWidth(CValue width);
 	void SetHeight(CValue height);
@@ -36,4 +35,5 @@ private:
 	int offset;
 	int sineWaveWaves;
 	bool perspectiveDir;
+	bool resample;
 };
