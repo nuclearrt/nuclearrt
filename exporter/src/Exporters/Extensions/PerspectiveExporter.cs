@@ -47,6 +47,9 @@ public class PerspectiveExporter : ExtensionExporter
 			case 3: // Set effect to Sine Waves
 				result.Append(ForEachInstance(eventBase, "SetEffectType(2)"));
 				break;
+			case 4: // Set effect to Custom
+				result.Append(ForEachInstance(eventBase, "SetEffectType(4)"));
+				break;
 			case 5: // Set Sine Wave Waves
 				result.Append(ForEachInstance(eventBase, $"SetSineWaveWaves({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)})"));
 				break;
@@ -65,6 +68,9 @@ public class PerspectiveExporter : ExtensionExporter
 			case 10: // Set Perspective Direction
 				result.Append(ForEachInstance(eventBase, "SetPerspectiveDirection(true)"));
 				break;
+			case 11: // Set Custom Value
+				result.Append(ForEachInstance(eventBase, $"SetCustomValue({EvaluateExpression(eventBase, 0)}, {EvaluateExpression(eventBase, 1)})"));
+				break;
 			case 12: // Set Width
 				result.Append(ForEachInstance(eventBase, $"SetWidth({ExpressionConverter.ConvertExpression((ExpressionParameter)eventBase.Items[0].Loader, eventBase)})"));
 				break;
@@ -79,6 +85,9 @@ public class PerspectiveExporter : ExtensionExporter
 				break;
 			case 16: // Set effect to Sine Offset
 				result.Append(ForEachInstance(eventBase, "SetEffectType(3)"));
+				break;
+			case 17: // Set effect to Custom Offset
+				result.Append(ForEachInstance(eventBase, "SetEffectType(5)"));
 				break;
 			default:
 				result.AppendLine($"// Perspective action {actionNum} not implemented");
@@ -102,6 +111,9 @@ public class PerspectiveExporter : ExtensionExporter
 				break;
 			case 2: // Get Sine Wave Waves
 				result = $"{GetExtensionInstance(expression, eventBase)}->GetSineWaveWaves()";
+				break;
+			case 3: // Get Custom Value
+				result = $"{GetExtensionInstance(expression, eventBase)}->GetCustomValue(";
 				break;
 			case 4: // Get Width
 				result = $"{GetExtensionInstance(expression, eventBase)}->GetWidth()";

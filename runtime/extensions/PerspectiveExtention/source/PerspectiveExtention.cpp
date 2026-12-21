@@ -1,5 +1,7 @@
 #include "PerspectiveExtention.h"
 
+#include <algorithm>
+
 #include "Active.h"
 #include "Application.h"
 #include "GraphicsBackend.h"
@@ -34,6 +36,7 @@ uniform int Resample;
 uniform int Zoom;
 uniform float WaveIncrement;
 uniform float Offset;
+uniform highp isampler2D LineData;
 
 int waveSize(int size, float wave)
 {
@@ -56,9 +59,11 @@ void main()
 	int line = int(p.x);
 	float wave = sin((float(line) * WaveIncrement + Offset) * (3.141592 / 180.0));
 
-	if (Effect == 3) // Sine Offset
+	int lineData = Effect > 3 ? texelFetch(LineData, ivec2(line, 0), 0).r : 0;
+
+	if (Effect == 3 || Effect == 5) // Sine Offset, Custom Offset
 	{
-		p.y -= float(int(wave * 0.9999 * float(Zoom))); // same precision issue as waveSize
+		p.y -= float(Effect == 3 ? int(wave * 0.9999 * float(Zoom)) : lineData); // same precision issue as waveSize
 		if (p.y < 0.0 || p.y >= float(size.y))
 		{
 			FragColor = vec4(0.0, 0.0, 0.0, 1.0); // uncovered area is black
@@ -68,6 +73,7 @@ void main()
 	else
 	{
 		int lineSize;
+		int lineOffset = 0;
 		if (Effect == 0) // Panorama
 		{
 			lineSize = waveSize(size.y, sin(float(line - size.x / 2) / (float(size.x) / 3.1415) + 3.1415 / 2.0));
@@ -79,17 +85,27 @@ void main()
 				discard;
 			lineSize = int(float(size.y) / (float(size.y + lineZoom) / float(size.y)) + 0.5);
 		}
-		else // Sine Waves
+		else if (Effect == 2) // Sine Waves
 		{
 			lineSize = waveSize(size.y, wave);
 		}
-		p.y = float(size.y / 2 - lineSize / 2) + p.y * float(lineSize) / float(size.y);
+		else // Custom
+		{
+			lineSize = lineData;
+			lineOffset = int(Offset);
+			if (lineSize <= 0)
+			{
+				FragColor = vec4(0.0, 0.0, 0.0, 1.0);
+				return;
+			}
+		}
+		p.y = float(size.y / 2 - lineSize / 2 + lineOffset) + p.y * float(lineSize) / float(size.y);
 	}
 
 	vec2 uv = ((rows ? p.yx : p) - rectPos) / rectSize;
 	if (uv.x < 0.0 || uv.y < 0.0 || uv.x >= 1.0 || uv.y >= 1.0)
 	{
-		if (Effect != 3)
+		if (Effect < 3)
 			discard;
 		FragColor = vec4(0.0, 0.0, 0.0, 1.0);
 		return;
@@ -132,6 +148,7 @@ void PerspectiveExtention::Initialize()
 		::EffectParameter("Zoom", 0, 0),
 		::EffectParameter("WaveIncrement", 1, 0.0f),
 		::EffectParameter("Offset", 1, 0.0f),
+		::EffectParameter("LineData", 0, 2),
 	});
 #endif
 }
@@ -149,6 +166,7 @@ void PerspectiveExtention::SetResample(bool resample)
 void PerspectiveExtention::SetDirection(bool direction)
 {
     this->direction = direction;
+	ResizeCustomValues();
 }
 
 void PerspectiveExtention::SetPerspectiveDirection(bool perspectiveDir)
@@ -159,11 +177,13 @@ void PerspectiveExtention::SetPerspectiveDirection(bool perspectiveDir)
 void PerspectiveExtention::SetWidth(CValue width)
 {
 	this->width = width.GetIntValue();
+	ResizeCustomValues();
 }
 
 void PerspectiveExtention::SetHeight(CValue height)
 {
 	this->height = height.GetIntValue();
+	ResizeCustomValues();
 }
 
 void PerspectiveExtention::SetZoomValue(CValue zoomValue)
@@ -181,9 +201,30 @@ void PerspectiveExtention::SetSineWaveWaves(CValue sineWaveWaves)
 	this->sineWaveWaves = sineWaveWaves.GetIntValue();
 }
 
+void PerspectiveExtention::SetCustomValue(CValue line, CValue value)
+{
+	int index = line.GetIntValue();
+	if (index >= 0 && index < (int)customValues.size()) {
+		customValues[index] = value.GetIntValue();
+	}
+}
+
+CValue PerspectiveExtention::GetCustomValue(CValue line) const
+{
+	if (customValues.empty()) {
+		return CValue(0);
+	}
+	return CValue(customValues[std::clamp(line.GetIntValue(), 0, (int)customValues.size() - 1)]);
+}
+
+void PerspectiveExtention::ResizeCustomValues()
+{
+	customValues.resize(std::max<int>(0, direction ? height : width));
+}
+
 void PerspectiveExtention::Draw(int scrollX, int scrollY)
 {
-	if (!effectInstance || effect > 3 || width <= 0 || height <= 0) {
+	if (!effectInstance || effect > 5 || width <= 0 || height <= 0) {
 		return;
 	}
 
@@ -201,7 +242,7 @@ void PerspectiveExtention::Draw(int scrollX, int scrollY)
 	}
 
 	// a negative zoom shrinks the image, which pulls in pixels from outside the object
-	if (zoomValue < 0 && effect != 3) {
+	if (effect == 4 || (zoomValue < 0 && effect < 3)) {
 		if (direction) {
 			left = 0;
 			right = screenWidth;
@@ -224,7 +265,39 @@ void PerspectiveExtention::Draw(int scrollX, int scrollY)
 	effectInstance->SetParameter("Resample", resample ? 1 : 0);
 	effectInstance->SetParameter("Zoom", zoomValue);
 	effectInstance->SetParameter("WaveIncrement", (float)(sineWaveWaves * 360) / (float)height);
-	effectInstance->SetParameter("Offset", (float)(offset % 360));
+	effectInstance->SetParameter("Offset", (float)(effect == 4 ? offset : offset % 360));
+
+#ifdef NUCLEAR_BACKEND_SDL3
+	GLuint lineTexture = 0;
+	if (effect > 3) {
+		int lineSize = direction ? width : height;
+		std::vector<GLint> lineData;
+		lineData.reserve(customValues.size());
+		for (int value : customValues) {
+			if (effect == 4) {
+				double factor = (value * (zoomValue / 100.0) + 100) / 100.0;
+				lineData.push_back(factor > 0.0 ? (int)std::min(lineSize / factor, 1000000.0) : 0);
+			}
+			else {
+				lineData.push_back((int)(value * (zoomValue / 100.0)) + offset);
+			}
+		}
+
+		glGenTextures(1, &lineTexture);
+		glActiveTexture(GL_TEXTURE2);
+		glBindTexture(GL_TEXTURE_2D, lineTexture);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+		glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+		glTexImage2D(GL_TEXTURE_2D, 0, GL_R32I, (GLsizei)lineData.size(), 1, 0, GL_RED_INTEGER, GL_INT, lineData.data());
+		glActiveTexture(GL_TEXTURE0);
+	}
+#endif
 
 	Application::Instance().GetBackend()->graphics->DrawEffectRect(left, top, right - left, bottom - top, 0, 0, 0, effectInstance);
+
+#ifdef NUCLEAR_BACKEND_SDL3
+	if (lineTexture != 0) {
+		glDeleteTextures(1, &lineTexture);
+	}
+#endif
 }
