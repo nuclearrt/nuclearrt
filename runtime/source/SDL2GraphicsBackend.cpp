@@ -455,18 +455,18 @@ void SDL2GraphicsBackend::LoadFont(int id)
 	SDL_RWops* stream;
 
 	//if buffer is already loaded, use it
-	if (fontBuffers.find(fontInfo->FontFileName) != fontBuffers.end()) {
-		stream = SDL_RWFromMem(fontBuffers[fontInfo->FontFileName]->data(), fontBuffers[fontInfo->FontFileName]->size());
+	if (fontBuffers.find(fontInfo->FontName) != fontBuffers.end()) {
+		stream = SDL_RWFromMem(fontBuffers[fontInfo->FontName]->data(), fontBuffers[fontInfo->FontName]->size());
 	}
 	else {
 		//load buffer from pak file
-		std::shared_ptr<std::vector<uint8_t>> buffer = std::make_shared<std::vector<uint8_t>>(backend->platform->GetPakFile().GetData("fonts/" + fontInfo->FontFileName));
+		std::shared_ptr<std::vector<uint8_t>> buffer = std::make_shared<std::vector<uint8_t>>(FontBank::Instance().LoadFontData(*fontInfo, backend->platform->GetPakFile()));
 		if (buffer->empty()) {
-			std::cerr << "PakFile::GetData Error: " << "Font with file name " << fontInfo->FontFileName << " not found" << std::endl;
+			std::cerr << "FontBank::LoadFontData Error: " << "Font \"" << fontInfo->FontName << "\" not found" << std::endl;
 			return;
 		}
 		stream = SDL_RWFromMem(buffer->data(), buffer->size());
-		fontBuffers[fontInfo->FontFileName] = buffer;
+		fontBuffers[fontInfo->FontName] = buffer;
 	}
 
 	TTF_Font* font = TTF_OpenFontRW(stream, true, static_cast<float>(fontInfo->Height));
@@ -507,14 +507,14 @@ void SDL2GraphicsBackend::UnloadFont(int id)
 			for (const auto& pair : fonts) {
 				if (pair.first != id) {
 					FontInfo* otherFontInfo = FontBank::Instance().GetFont(pair.first);
-					if (otherFontInfo && otherFontInfo->FontFileName == fontInfo->FontFileName) {
+					if (otherFontInfo && otherFontInfo->FontName == fontInfo->FontName) {
 						bufferUsedByOtherFont = true;
 						break;
 					}
 				}
 			}
 			if (!bufferUsedByOtherFont) {
-				fontBuffers.erase(fontInfo->FontFileName);
+				fontBuffers.erase(fontInfo->FontName);
 			}
 		}
 		

@@ -11,6 +11,8 @@ public class ProjectConfig
 	public string PackageName { get; set; } = "";
 	public string Version { get; set; } = "1.0.0.0";
 
+	public List<string> BundledFonts { get; set; } = [];
+
 	public static ProjectConfig Load(string mfaPath, GameData gameData, MFAData mfaData)
 	{
 		ProjectConfig config = new();

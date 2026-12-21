@@ -1,6 +1,5 @@
 using System.Drawing;
 using System.Drawing.Imaging;
-using System.Drawing.Text;
 using System.Runtime.InteropServices;
 using CTFAK.EXE;
 using CTFAK.Memory;
@@ -14,6 +13,7 @@ public class PakBuilder
 	{
 		BuildMainPak(ccnReader, mfaReader, outputPath);
 		BuildShaderPak(outputPath);
+		BuildFallbackFontPaks(outputPath);
 	}
 
 	void BuildMainPak(CCNFileReader ccnReader, MFAFileReader mfaReader, DirectoryInfo outputPath)
@@ -100,47 +100,12 @@ public class PakBuilder
 		}
 
 		//fonts
-		Dictionary<string, List<string>> fontNames = new Dictionary<string, List<string>>(); // font family name, font file names
-		var fontsFolders = new DirectoryInfo[] {
-			new(Environment.GetFolderPath(Environment.SpecialFolder.Fonts)),
-			new(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Microsoft", "Windows", "Fonts"))
-		};
-		foreach (var fontsFolder in fontsFolders)
+		foreach (var fontFile in FontBankExporter.bundledFontFiles)
 		{
-			FileInfo[] fontFiles = fontsFolder.GetFiles();
-			foreach (var fontFile in fontFiles)
-			{
-				//go through each file and try to find one with the same name as a Application Font
-				List<string> appFontNames = [];
-				using (PrivateFontCollection fontCollection = new PrivateFontCollection())
-				{
-					fontCollection.AddFontFile(fontFile.FullName);
-					foreach (var font in fontCollection.Families)
-					{
-						if (!fontNames.TryGetValue(font.Name, out List<string> fontFileNames))
-						{
-							fontFileNames = [];
-							fontNames.Add(font.Name, fontFileNames);
-						}
-
-						fontFileNames.Add(fontFile.FullName);
-					}
-				}
-			}
-		}
-
-		foreach (var font in gameData.Fonts.Items)
-		{
-			if (fontNames.TryGetValue(font.Value.FaceName.Replace("\0", string.Empty), out List<string> fontFileNames))
-			{
-				foreach (var fontFileName in fontFileNames)
-				{
-					var entry = new PakEntry { Path = $"fonts/{Path.GetFileName(fontFileName)}" };
-					entry.Data = File.ReadAllBytes(fontFileName);
-					entry.Size = (uint)entry.Data.Length;
-					mainPak.AddEntry(entry);
-				}
-			}
+			var entry = new PakEntry { Path = $"fonts/{Path.GetFileName(fontFile)}" };
+			entry.Data = File.ReadAllBytes(fontFile);
+			entry.Size = (uint)entry.Data.Length;
+			mainPak.AddEntry(entry);
 		}
 
 		//write out hash
@@ -156,7 +121,7 @@ public class PakBuilder
 
 		hash += gameData.Images.bankHash;
 		hash += gameData.Sounds.bankHash;
-		hash += gameData.Fonts.bankHash;
+		hash += "fonts:" + string.Join("|", FontBankExporter.bundledFontFiles);
 
 		return hash;
 	}
@@ -165,7 +130,7 @@ public class PakBuilder
 	{
 		Dictionary<Tuple<string, List<string>>, PakFile> shaderVersions = new Dictionary<Tuple<string, List<string>>, PakFile>() {
 			{ Tuple.Create("gles300", new List<string> { "web", "mobile" }), new PakFile() },
-			{ Tuple.Create("gl330", new List<string> { "desktop", "wiiu" }), new PakFile() }
+			{ Tuple.Create("gl330", new List<string> { "desktop" }), new PakFile() }
 		};
 		var baseShaderFolder = new DirectoryInfo(Path.Combine(outputPath.FullName, "shaders"));
 		if (baseShaderFolder.Exists)
@@ -213,6 +178,35 @@ public class PakBuilder
 			{
 				kv.Value.Save(Path.Combine(outputPath.FullName, "copy", target, $"shaders-{kv.Key.Item1}.pak"));
 			}
+		}
+	}
+
+	public static void BuildFallbackFontPaks(DirectoryInfo outputPath)
+	{
+		var fallbackFolder = Path.Combine(outputPath.FullName, "fonts", "fallback");
+		foreach (var target in new[] { "web", "mobile", "switch" })
+		{
+			var pakPath = Path.Combine(outputPath.FullName, "copy", target, "fonts-fallback.pak");
+			var noticePath = Path.Combine(outputPath.FullName, "copy", target, "ThirdPartyNotices", "LiberationFonts.txt");
+			if (FontBankExporter.fallbackFontFiles.Count == 0)
+			{
+				if (File.Exists(pakPath)) File.Delete(pakPath);
+				if (File.Exists(noticePath)) File.Delete(noticePath);
+				continue;
+			}
+
+			var pak = new PakFile();
+			foreach (var fontFile in FontBankExporter.fallbackFontFiles)
+			{
+				var entry = new PakEntry { Path = $"fonts/fallback/{fontFile}" };
+				entry.Data = File.ReadAllBytes(Path.Combine(fallbackFolder, fontFile));
+				entry.Size = (uint)entry.Data.Length;
+				pak.AddEntry(entry);
+			}
+			pak.Save(pakPath);
+
+			Directory.CreateDirectory(Path.GetDirectoryName(noticePath)!);
+			File.Copy(Path.Combine(fallbackFolder, "LICENSE"), noticePath, true);
 		}
 	}
 

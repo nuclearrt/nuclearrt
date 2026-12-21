@@ -1,14 +1,19 @@
 #pragma once
 
+#include <cstdint>
 #include <unordered_map>
 #include <string>
 #include <memory>
+#include <vector>
+
+class PakFile;
 
 struct FontInfo {
     unsigned int Handle;
 
     std::string FontName;
-    std::string FontFileName;
+    std::string FontFileName; // empty if the font isn't bundled
+    std::string FallbackFontFileName;
 
     int Width;
     int Height;
@@ -20,8 +25,8 @@ struct FontInfo {
     bool Underline;
     bool Strikeout;
 
-    FontInfo(unsigned int handle, const std::string& fontName, const std::string& fontFileName, int width, int height, int escapment, int orientation, int weight, bool italic, bool underline, bool strikeout)
-        : Handle(handle), FontName(fontName), FontFileName(fontFileName), Width(width), Height(height), Escapment(escapment), Orientation(orientation), Weight(weight), Italic(italic), Underline(underline), Strikeout(strikeout) {}
+    FontInfo(unsigned int handle, const std::string& fontName, const std::string& fontFileName, const std::string& fallbackFontFileName, int width, int height, int escapment, int orientation, int weight, bool italic, bool underline, bool strikeout)
+        : Handle(handle), FontName(fontName), FontFileName(fontFileName), FallbackFontFileName(fallbackFontFileName), Width(width), Height(height), Escapment(escapment), Orientation(orientation), Weight(weight), Italic(italic), Underline(underline), Strikeout(strikeout) {}
 };
 
 class FontBank {
@@ -37,6 +42,8 @@ public:
         }
         return nullptr;
     }
+
+    std::vector<uint8_t> LoadFontData(const FontInfo& fontInfo, PakFile& pakFile) const;
     
 private:
     FontBank();

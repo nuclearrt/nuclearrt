@@ -13,7 +13,12 @@ public static class FileUtils
 		// copy all files & replace any files with the same name
 		foreach (string newPath in Directory.GetFiles(sourcePath, "*.*", SearchOption.AllDirectories))
 		{
-			SaveFile(newPath.Replace(sourcePath, targetPath), File.ReadAllText(newPath));
+			string targetFile = newPath.Replace(sourcePath, targetPath);
+			byte[] content = File.ReadAllBytes(newPath);
+			if (!File.Exists(targetFile) || !content.AsSpan().SequenceEqual(File.ReadAllBytes(targetFile)))
+			{
+				File.WriteAllBytes(targetFile, content);
+			}
 		}
 	}
 

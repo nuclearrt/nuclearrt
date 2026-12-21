@@ -1881,23 +1881,23 @@ void SDL3GraphicsBackend::LoadFont(int id)
 	SDL_IOStream *stream;
 
 	// if buffer is already loaded, use it
-	if (fontBuffers.find(fontInfo->FontFileName) != fontBuffers.end())
+	if (fontBuffers.find(fontInfo->FontName) != fontBuffers.end())
 	{
-		stream = SDL_IOFromMem(fontBuffers[fontInfo->FontFileName]->data(), fontBuffers[fontInfo->FontFileName]->size());
+		stream = SDL_IOFromMem(fontBuffers[fontInfo->FontName]->data(), fontBuffers[fontInfo->FontName]->size());
 	}
 	else
 	{
 		// load buffer from pak file
 		if (!backend->platform)
 			return;
-		std::shared_ptr<std::vector<uint8_t>> buffer = std::make_shared<std::vector<uint8_t>>(backend->platform->GetPakFile().GetData("fonts/" + fontInfo->FontFileName));
+		std::shared_ptr<std::vector<uint8_t>> buffer = std::make_shared<std::vector<uint8_t>>(FontBank::Instance().LoadFontData(*fontInfo, backend->platform->GetPakFile()));
 		if (buffer->empty())
 		{
-			backend->GetPlatform()->Log("PakFile::GetData Error: Font " + fontInfo->FontName + " with file name \"" + fontInfo->FontFileName + "\" not found");
+			backend->GetPlatform()->Log("FontBank::LoadFontData Error: Font \"" + fontInfo->FontName + "\" not found");
 			return;
 		}
 		stream = SDL_IOFromMem(buffer->data(), buffer->size());
-		fontBuffers[fontInfo->FontFileName] = buffer;
+		fontBuffers[fontInfo->FontName] = buffer;
 	}
 
 	TTF_Font *font = TTF_OpenFontIO(stream, true, static_cast<float>(fontInfo->Height));
@@ -1949,7 +1949,7 @@ void SDL3GraphicsBackend::UnloadFont(int id)
 				if (pair.first != id)
 				{
 					FontInfo *otherFontInfo = FontBank::Instance().GetFont(pair.first);
-					if (otherFontInfo && otherFontInfo->FontFileName == fontInfo->FontFileName)
+					if (otherFontInfo && otherFontInfo->FontName == fontInfo->FontName)
 					{
 						bufferUsedByOtherFont = true;
 						break;
@@ -1958,7 +1958,7 @@ void SDL3GraphicsBackend::UnloadFont(int id)
 			}
 			if (!bufferUsedByOtherFont)
 			{
-				fontBuffers.erase(fontInfo->FontFileName);
+				fontBuffers.erase(fontInfo->FontName);
 			}
 		}
 

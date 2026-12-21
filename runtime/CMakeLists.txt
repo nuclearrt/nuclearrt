@@ -117,6 +117,15 @@ endif()
 
 include(cmake/lz4.cmake)
 
+#system font lookup
+if(PLATFORM_WINDOWS)
+    target_link_libraries(${PROJECT_NAME} PRIVATE gdi32)
+elseif(PLATFORM_MACOS)
+    target_link_libraries(${PROJECT_NAME} PRIVATE "-framework CoreText" "-framework CoreFoundation")
+elseif(PLATFORM_LINUX)
+    target_link_libraries(${PROJECT_NAME} PRIVATE ${CMAKE_DL_LIBS})
+endif()
+
 if(PLATFORM_SWITCH)
     nx_generate_nacp(
         OUTPUT ${CMAKE_BINARY_DIR}/${PROJECT_NAME}.nacp
