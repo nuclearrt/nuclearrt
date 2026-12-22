@@ -132,11 +132,15 @@ private:
 	void WriteUnitQuad(QuadVertex* out, float u0, float v0, float u1, float v1);
 
 	static const int MAX_BATCH_QUADS = 4096;
+	// 16383 * 4 = 65532 < 0xFFFF (uint16_t / webgl restart sentinel); avoids glDrawElementsBaseVertex (GLES 3.2+)
+	static const int BATCH_RING_QUADS = 16383; 
 	GLuint batchVAO = 0;
 	GLuint batchVBO = 0;
 	GLuint batchEBO = 0;
 	std::vector<QuadVertex> batchVertices;
 	int batchQuadCount = 0;
+	int batchRingQuadOffset = 0;
+	int batchRingWrapsThisFrame = 0;
 	GLuint batchTexture = 0;
 	BlendMode batchBlend = BLEND_NORMAL;
 	int drawCallCount = 0;

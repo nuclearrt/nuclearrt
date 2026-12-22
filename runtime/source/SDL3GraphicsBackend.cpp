@@ -121,8 +121,8 @@ void SDL3GraphicsBackend::Initialize() {
 	glBufferData(GL_ARRAY_BUFFER, sizeof(verts), verts, GL_DYNAMIC_DRAW);
 	SetupQuadVertexAttributes();
 
-	std::vector<uint16_t> indices(MAX_BATCH_QUADS * 6);
-	for (int i = 0; i < MAX_BATCH_QUADS; i++)
+	std::vector<uint16_t> indices(BATCH_RING_QUADS * 6);
+	for (int i = 0; i < BATCH_RING_QUADS; i++)
 	{
 		uint16_t base = static_cast<uint16_t>(i * 4);
 		indices[i * 6 + 0] = base + 0;
@@ -140,7 +140,7 @@ void SDL3GraphicsBackend::Initialize() {
 
 	glBindVertexArray(batchVAO);
 	glBindBuffer(GL_ARRAY_BUFFER, batchVBO);
-	glBufferData(GL_ARRAY_BUFFER, MAX_BATCH_QUADS * 4 * sizeof(QuadVertex), nullptr, GL_STREAM_DRAW);
+	glBufferData(GL_ARRAY_BUFFER, BATCH_RING_QUADS * 4 * sizeof(QuadVertex), nullptr, GL_STREAM_DRAW);
 	glBindBuffer(GL_ELEMENT_ARRAY_BUFFER, batchEBO);
 	glBufferData(GL_ELEMENT_ARRAY_BUFFER, indices.size() * sizeof(uint16_t), indices.data(), GL_STATIC_DRAW);
 	SetupQuadVertexAttributes();
@@ -573,6 +573,7 @@ void SDL3GraphicsBackend::BeginDrawing()
 	currentBlend = BLEND_UNKNOWN;
 	boundVertexArray = VA_NONE;
 	batchQuadCount = 0;
+	batchRingWrapsThisFrame = 0;
 	drawCallCount = 0;
 	quadCount = 0;
 
@@ -1219,9 +1220,38 @@ void SDL3GraphicsBackend::FlushBatch()
 
 	desiredBlend = batchBlend;
 	ApplyDrawState(VA_BATCH);
-	glBufferData(GL_ARRAY_BUFFER, MAX_BATCH_QUADS * 4 * sizeof(QuadVertex), nullptr, GL_STREAM_DRAW);
-	glBufferSubData(GL_ARRAY_BUFFER, 0, batchQuadCount * 4 * sizeof(QuadVertex), batchVertices.data());
-	glDrawElements(GL_TRIANGLES, batchQuadCount * 6, GL_UNSIGNED_SHORT, nullptr);
+
+	if (batchRingQuadOffset + batchQuadCount > BATCH_RING_QUADS)
+	{
+		glBufferData(GL_ARRAY_BUFFER, BATCH_RING_QUADS * 4 * sizeof(QuadVertex), nullptr, GL_STREAM_DRAW);
+		batchRingQuadOffset = 0;
+		batchRingWrapsThisFrame++;
+		if (batchRingWrapsThisFrame > 1)
+		{
+			backend->GetPlatform()->Log("Warning: batchVBO ring buffer wrapped more than once in a single frame.");
+		}
+	}
+
+	const GLintptr byteOffset = static_cast<GLintptr>(batchRingQuadOffset) * 4 * sizeof(QuadVertex);
+	const GLsizeiptr byteSize = static_cast<GLsizeiptr>(batchQuadCount) * 4 * sizeof(QuadVertex);
+#if !defined(PLATFORM_WEB)
+	void* mapped = glMapBufferRange(GL_ARRAY_BUFFER, byteOffset, byteSize, GL_MAP_WRITE_BIT | GL_MAP_UNSYNCHRONIZED_BIT);
+	if (mapped)
+	{
+		std::memcpy(mapped, batchVertices.data(), static_cast<size_t>(byteSize));
+		glUnmapBuffer(GL_ARRAY_BUFFER);
+	}
+	else
+	{
+		glBufferSubData(GL_ARRAY_BUFFER, byteOffset, byteSize, batchVertices.data());
+	}
+#else
+	glBufferSubData(GL_ARRAY_BUFFER, byteOffset, byteSize, batchVertices.data());
+#endif
+
+	const void* indexOffset = reinterpret_cast<const void*>(static_cast<uintptr_t>(batchRingQuadOffset) * 6 * sizeof(uint16_t));
+	glDrawElements(GL_TRIANGLES, batchQuadCount * 6, GL_UNSIGNED_SHORT, indexOffset);
+	batchRingQuadOffset += batchQuadCount;
 	drawCallCount++;
 
 	desiredBlend = BLEND_NORMAL;
