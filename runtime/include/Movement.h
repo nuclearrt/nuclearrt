@@ -37,14 +37,15 @@ public:
 	virtual void SetMovementDirection(int directionMask) { 
 		if (directionMask == 0) return;
 		
-		std::vector<int> directions;
+		int directions[32];
+		int count = 0;
 		for (int i = 0; i < 32; i++) {
 			if (directionMask & (1 << i)) {
-				directions.push_back(i);
+				directions[count++] = i;
 			}
 		}
 		//todo: only set valid directions
-		movementDirection = directions[Application::Instance().RandomRange(0, static_cast<short>(directions.size() - 1)).GetIntValue()];
+		movementDirection = directions[Application::Instance().RandomRange(0, static_cast<short>(count - 1)).GetIntValue()];
 	}
 
 	virtual void SetMovementDirectionValue(int direction) {
