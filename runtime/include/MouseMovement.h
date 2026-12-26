@@ -20,8 +20,11 @@ public:
 	int initialX = 0;
 	int initialY = 0;
 
+	bool hadFocus = true;
+
 	void Initialize() override;
 	void OnEnabled() override;
 	void OnDisabled() override;
 	void Update(float deltaTime) override;
+	void RecenterCursor();
 };
